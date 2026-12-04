@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 """
 model_manager.py - knows which AI models NPRS needs, finds the ones you already have, checks they fit, and downloads only
 what is missing and required, from trusted sources, with size + SHA-256 verification.

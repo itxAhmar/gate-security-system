@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 // reports.js - daily and monthly activity reports (SRS FR-28..30). Print / Save as PDF uses the browser; CSV opens in Excel.
 import { get, post, qs } from "../api.js";
 import { h, icon, clear, toast, field, selectBox, segmented, plateChip, statusChip, dirChip, fmtDateTime, fmtDate, emptyState, isoDay, downloadUrl, animateNumber, skeletons, setBusy, TYPE_LABEL, getTimezone } from "../ui.js";

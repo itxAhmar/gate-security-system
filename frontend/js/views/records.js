@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 // records.js - owners (faculty) and their vehicles: add, edit, deactivate, delete, photo (SRS FR-20..24, FR-33, FR-38).
 import { get, post, put, del, upload, qs } from "../api.js";
 import { h, icon, clear, toast, modal, confirmBox, field, selectBox, setBusy, plateChip, segmented, debounce, emptyState, initials, TYPE_LABEL, typeIcon, skeletons, withBusy } from "../ui.js";

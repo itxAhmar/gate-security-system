@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 // brand.js - the University of Layyah logo (the original PNG from the NPRS design deck) as a white tile, plus the small Google "G".
 import { h } from "./ui.js";
 export const LOGO = { original: "/assets/brand/ul-logo-original.png", l512: "/assets/brand/ul-logo-512.png", l256: "/assets/brand/ul-logo-256.png", l128: "/assets/brand/ul-logo-128.png" };

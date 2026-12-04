@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 """
 device.py - which hardware runs the AI, decided once and reported honestly.
 

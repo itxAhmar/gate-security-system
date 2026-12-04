@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 // ui.js - small helpers shared by every screen. Everything that shows server data is built with h()/textContent,
 // never innerHTML, so a vehicle owner called "<img onerror=...>" can only ever appear as plain text (no script injection).
 import { sfx, play } from "./sfx.js";

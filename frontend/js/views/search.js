@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 // search.js - find a vehicle or owner by plate (full or partial), name, employee ID or department (SRS FR-26, FR-27).
 import { get, qs } from "../api.js";
 import { h, icon, clear, toast, modal, plateChip, statusChip, dirChip, segmented, debounce, emptyState, initials, TYPE_LABEL, typeIcon, fmtDateTime, relTime, fmtDuration, alertStatusChip, skeletons } from "../ui.js";

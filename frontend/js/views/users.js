@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 // users.js - accounts by invitation (SRS FR-31, FR-32, FR-34, FR-45). Administrators invite people by e-mail and set the role;
 // the person activates the account and chooses their own password. Roles are only ever changed here.
 import { get, post, patch, del } from "../api.js";

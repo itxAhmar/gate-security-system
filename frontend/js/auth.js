@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 // auth.js - sign-in, forgot password, invitation activation, password reset, forced password change.
 // Layout follows the NPRS UI/UX deck (slides 11-15): dark page, brand header, white card, green primary button.
 import { h, clear, toast, icon } from "./ui.js";
@@ -95,7 +96,7 @@ export async function showLogin(app, { onSignedIn, message = "", kind = "error" 
           h("p", { class: "lg-sub" }, "Login to Continue"),
           form,
           h("div", { class: "lg-note" }, icon("info"), h("div", {}, h("b", {}, "Invitation Only Access"), h("span", {}, "Please use your university invited email."))),
-          h("p", { class: "lg-foot" }, "© 2025 University of Layyah. All rights reserved.")),
+          h("p", { class: "lg-foot" }, "© 2025 University of Layyah. All rights reserved. Built by Muhammad Ahmar.")),
         h("div", { class: "lg-under" },
           h("a", { href: "#/" }, "← Back to the NPRS home page"),
           h("div", {}, "This gate is monitored by cameras. Vehicle images and plate numbers are recorded for access control and premises security.")))));

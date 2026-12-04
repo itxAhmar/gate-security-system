@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 """
 camera.py
 Handles the camera connection so the rest of the app never has to care whether a frame came

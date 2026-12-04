@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 """
 plates.py
 One place that knows what a Pakistani number plate looks like, so the AI

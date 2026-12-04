@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 """
 ocr_engine.py
 Lightweight number-plate OCR for University Gate (CPU by default; GPU when device.py finds one).

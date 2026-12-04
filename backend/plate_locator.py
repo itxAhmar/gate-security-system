@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 """
 plate_locator.py
 Finds the number plate INSIDE an already-detected vehicle box, so OCR only ever

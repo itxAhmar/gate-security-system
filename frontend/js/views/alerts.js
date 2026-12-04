@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 // alerts.js - the review queue for unknown and unreadable vehicles (SRS FR-13, FR-14, UC-04).
 import { get, patch } from "../api.js";
 import { h, icon, clear, toast, modal, field, selectBox, setBusy, plateChip, imgWithFallback, relTime, fmtDateTime, alertStatusChip, segmented, emptyState, lightbox, TYPE_LABEL, skeletons, confirmBox } from "../ui.js";

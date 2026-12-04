@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 // live.js - the guard's main screen: live picture, the latest vehicle with its verdict, entries and exits side by side,
 // vehicles inside, and what needs attention. Entry and exit are clearly separated (SRS NFR-08).
 import { get } from "../api.js";

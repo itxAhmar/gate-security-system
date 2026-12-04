@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 // settings.js - camera, test video (temporary), gate line, permissions, retention, e-mail, backup and demo data (administrator only).
 import { get, post, put, del, upload } from "../api.js";
 import { h, icon, clear, toast, field, selectBox, toggle, setBusy, confirmBox, setTimezone, downloadUrl, withBusy, relTime } from "../ui.js";

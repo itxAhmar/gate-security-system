@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 """
 reset_password.py - forgot the password? Set a new one WITHOUT losing any data.
 

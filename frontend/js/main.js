@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 // main.js - starts the app: sign-in, the shell (navigation + top bar), live updates, routing and idle sign-out.
 import { api, get, post, ApiError } from "./api.js";
 import { initFx, getMode, setMode } from "./fx.js";

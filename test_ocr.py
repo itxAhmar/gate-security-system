@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 """
 test_ocr.py - self-test for the lightweight CPU AI pipeline.
 

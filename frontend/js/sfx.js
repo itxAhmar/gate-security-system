@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 // sfx.js - click / event sounds made with the Web Audio API (no sound files, works offline).
 // Every kind of click has its own sound; pitch is nudged a little each time so it never feels robotic.
 const KEY = "ugv_sfx";

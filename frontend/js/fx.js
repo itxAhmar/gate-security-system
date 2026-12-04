@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 // fx.js - the liquid feel: a gooey water trail that follows the cursor, splash rings on click,
 // a light that follows the pointer over buttons/cards, and a squishy ripple inside buttons.
 // Everything sleeps when nothing moves (no idle CPU) and can be turned down to "Lite" or "Off".

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 // api.js - one place that talks to the server. Every request carries the X-UGV header (CSRF guard) and the session cookie.
 export class ApiError extends Error {
   constructor(message, status = 0, code = "") { super(message); this.status = status; this.code = code; }

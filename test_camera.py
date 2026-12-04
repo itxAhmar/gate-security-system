@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 """
 test_camera.py — check a camera URL BEFORE running the full app.
 Only needs opencv; doesn't touch the database or the rest of the project.

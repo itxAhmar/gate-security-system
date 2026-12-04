@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 """
 mailer.py - branded invitation / password-reset e-mails (University of Layyah look, logo embedded in the mail).
 SMTP settings come from Settings -> E-mail (the same ones the daily report uses); UGV_SMTP_* variables are the fallback.

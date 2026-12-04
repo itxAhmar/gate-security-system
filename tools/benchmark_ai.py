@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 """
 tools/benchmark_ai.py - time the vehicle and plate models on one picture, on the CPU and then with UGV_DEVICE=auto.
     python tools/benchmark_ai.py [picture.jpg]

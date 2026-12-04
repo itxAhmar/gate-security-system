@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 // audit.js - who changed what, and when, with old and new values (SRS FR-35, NFR-09).
 import { get, qs } from "../api.js";
 import { h, icon, clear, toast, field, selectBox, debounce, fmtDate, fmtTime, emptyState, skeletons } from "../ui.js";

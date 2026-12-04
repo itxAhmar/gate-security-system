@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 // home.js - the administrator's first screen: system status, today at a glance, and a short "ready for live use" checklist.
 import { get } from "../api.js";
 import { h, icon, clear, animateNumber, fmtTime, fmtTimeShort, fmtDate } from "../ui.js";

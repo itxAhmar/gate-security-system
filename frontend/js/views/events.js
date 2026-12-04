@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 // events.js - the full history with filters (entry and exit are separate event types, FR-18) and a detail drawer.
 import { get, qs } from "../api.js";
 import { h, icon, clear, toast, field, selectBox, plateChip, statusChip, dirChip, sourceChip, fmtDate, fmtTime, imgWithFallback, TYPE_LABEL, debounce, emptyState, skeletons, isoDay, dayStartMs, dayEndMs, downloadUrl, setBusy } from "../ui.js";

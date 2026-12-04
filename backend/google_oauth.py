@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 """
 google_oauth.py - "Continue with Google" for University Gate (OpenID Connect, authorization-code flow).
 

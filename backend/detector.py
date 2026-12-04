@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 """
 detector.py
 Vehicle detection + plate reading with ONNX Runtime: GPU when a working GPU provider is found (device.py), otherwise CPU.

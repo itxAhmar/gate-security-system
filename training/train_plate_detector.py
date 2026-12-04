@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 """
 train_plate_detector.py - OPTIONAL, run on Kaggle / Colab / a GPU PC, NOT on the gate computer.
 Trains a one-class licence-plate detector and exports it as ONNX in a layout NPRS accepts.

@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 """
 download_models.py - fetch the AI models NPRS needs (needs internet once), so the app can then run fully offline.
 

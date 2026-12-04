@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 // intro.js - stage 1 (logo) + stage 2 (detection-scan animation). CSS-only motion, about 3.3 s, skippable, honours reduced motion.
 import { h } from "./ui.js";
 import { LOGO } from "./brand.js";

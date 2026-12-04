@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 // landing.js - University of Layyah landing page for NPRS. Text comes from the NPRS design deck and the university's own site (ul.edu.pk).
 import { h, icon } from "./ui.js";
 import { logoTile } from "./brand.js";
@@ -60,7 +61,8 @@ export function renderLanding(root, { onSignIn }) {
     h("footer", { class: "l-foot" },
       h("div", {}, h("b", {}, "University of Layyah"), "Main Campus, Karor Road, Layyah", h("br"), "City Campus, Katchery Road, Layyah", h("br"), h("a", { href: "https://ul.edu.pk", target: "_blank", rel: "noopener noreferrer" }, "ul.edu.pk")),
       h("div", {}, h("b", {}, "Number Plate Recognition System"), "Vehicle Access Logging for the University security gate."),
-      h("div", {}, h("b", {}, "Interface design"), "NPRS UI/UX by the Design Consortium, Department of Computer Science, University of Layyah.")));
+      h("div", {}, h("b", {}, "Interface design"), "NPRS UI/UX by the Design Consortium, Department of Computer Science, University of Layyah."),
+      h("div", {}, h("b", {}, "Built by Muhammad Ahmar"), "BS Artificial Intelligence, University of Layyah — © 2026 Muhammad Ahmar. Licensed under MIT.")));
   root.append(page);
   return page;
 }

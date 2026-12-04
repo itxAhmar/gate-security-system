@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Muhammad Ahmar. See LICENSE.
 """
 config.py
 One place for every AI setting. Nothing here needs editing for a normal install.

@@ -173,14 +173,19 @@ Licences: Outfit and Barlow Condensed fonts (SIL OFL, in `frontend/fonts/`), YOL
 
 ## 11. AI models — Light / Medium / Heavy selection
 
-Every AI stage has three selectable models — **Light** (fast, for ordinary PCs), **Medium** (balanced) and
-**Heavy** (most accurate, best with a GPU). Any combination works: 3 × 3 × 3 = **27 combinations**.
+Every AI stage has selectable models — **Light** (fast, for ordinary PCs), **Medium** (balanced),
+**Heavy** (most accurate, best with a GPU), plus an **Ultra** plate tier for distant plates.
+Any combination works: 3 vehicle × 4 plate × 3 OCR = **36 combinations**.
 
-| Category | Light (default) | Medium | Heavy |
-|---|---|---|---|
-| Vehicle detection | YOLO11n | YOLO11s | YOLO11m |
-| Plate detection | YOLOv9-tiny | YOLO11s plate | YOLO11m plate |
-| OCR (plate reading) | PP-OCRv5 Mobile | FastPlateOCR CCT-XS v2 Global | FastPlateOCR CCT-S v2 Global |
+| Category | Light (default) | Medium | Heavy | Ultra |
+|---|---|---|---|---|
+| Vehicle detection | YOLO11n | YOLO11s | YOLO11m | — |
+| Plate detection | YOLOv9-tiny | YOLO11s plate | YOLO11m plate | YOLO11x plate (1280 px) |
+| OCR (plate reading) | PP-OCRv5 Mobile | FastPlateOCR CCT-XS v2 Global | FastPlateOCR CCT-S v2 Global | — |
+
+The Ultra plate model downloads on demand the first time it is selected. It is slow on CPU
+(about 7.6 s/frame on a small test machine), so it is an optional tier for stopped-vehicle accuracy,
+not a default — on a GPU it runs comfortably.
 
 **Where to change:** sign in as administrator → **Settings → AI Engine**. Pick any combination, then
 **Test** (loads the models without changing anything), **Apply** (saves and switches now) or **Save**
@@ -210,26 +215,27 @@ Full details: `docs/GPU.md`.
 Heavy models on CPU are slower (about a second per frame) — fine at a gate where vehicles stop, and frames can be
 buffered. On a GPU the Heavy combination runs comfortably in real time.
 
-### Heavy accuracy update (v3.6) — by Fouz Khan
+### Heavy accuracy path — by Fouz Khan (wired in)
 
-Collaborator **Fouz Khan** ([@fouzbuilds](https://github.com/fouzbuilds)) contributed the heavy accuracy update in
-`heavy-update/`, aimed at distant and mildly blurry plates while keeping the Light/Medium/Heavy selection exactly as it is:
+Collaborator **Fouz Khan** ([@fouzbuilds](https://github.com/fouzbuilds)) contributed the heavy accuracy update
+and wired it into the backend, strictly gated by the model selection in Settings:
 
-1. **Multi-frame voting + best-frame selection** (`heavy-update/code/plate_voting.py`) — the plate is read from many
-   frames of the same vehicle, weighted by OCR confidence and frame sharpness, so one blurry frame never decides.
-2. **Plate crop enhancement before OCR** (`heavy-update/code/plate_enhance.py`) — upscale, local contrast (CLAHE)
-   and sharpening of small or faded plate crops.
-3. **Pakistani plate format correction + fuzzy database match** (`heavy-update/code/plate_format.py`) — fixes O/0,
-   I/1, S/5 type errors by position and suggests the closest registered vehicle to the guard.
-4. **Ultra tier plan** (`heavy-update/docs/UPDATE_PLAN.md`) — a planned fourth Settings tier (YOLO11x plate model at
-   1280 px for distant plates), downloaded only when selected.
-5. **Low-confidence warning** — when a plate is not read confidently, the guard is warned instead of a guessed
-   number being saved silently.
+* **Gate rule:** plate or OCR model selected is **Heavy/Ultra** → the heavy path runs.
+  **Light/Medium selected → the original pipeline runs unchanged.** The vehicle tier alone does not trigger it.
+  The frontend is untouched; the Ultra option appears in Settings automatically.
+* **Plate crop enhancement before OCR** (upscale + CLAHE contrast + sharpen, `backend/heavy_accuracy.py`) —
+  OCR runs on both the original and enhanced crops and the better-confidence read is kept.
+* **Pakistani plate format correction** after OCR (O/0, I/1, S/5 type errors fixed by position).
+* **Fuzzy database suggestion** for a one-character misread, shown in the alert note for the guard.
+  Suggestion only: plate text, status and owner are never changed automatically, and the guard still
+  makes the Allow / Refer / Refuse decision.
+* **Low-confidence warning** (below 75%) in the alert note, plus an amber alert for a matched-but-low-confidence read.
+* **Fail-safe:** any heavy-path error falls back to the original OCR result; the pipeline never crashes because of this code.
 
-The modules are ready and documented; wiring them into the tracker/OCR pipeline is the next step.
-Full plan and integration notes: `heavy-update/docs/UPDATE_PLAN.md`.
+Original modules and plan: `heavy-update/` (`code/plate_voting.py`, `code/plate_enhance.py`,
+`code/plate_format.py`, `docs/UPDATE_PLAN.md`). Covered by `tests/test_heavy_accuracy.py` (15 tests).
 
 ## Contributors
 
 - **Muhammad Ahmar** ([@itxAhmar](https://github.com/itxAhmar)) — author and maintainer
-- **Fouz Khan** ([@fouzbuilds](https://github.com/fouzbuilds)) — collaborator; helped out with the heavy accuracy update (v3.6): multi-frame voting, plate crop enhancement, Pakistani plate format correction with fuzzy database match, and the Ultra tier plan. See [CONTRIBUTORS.md](CONTRIBUTORS.md).
+- **Fouz Khan** ([@fouzbuilds](https://github.com/fouzbuilds)) — collaborator; helped out with the heavy accuracy update and wired it into the backend behind Heavy/Ultra model selection: multi-frame voting, plate crop enhancement, Pakistani plate format correction with fuzzy database match, low-confidence warning, and the Ultra plate tier. See [CONTRIBUTORS.md](CONTRIBUTORS.md).

@@ -26,6 +26,7 @@ import numpy as np
 import ai_models
 import config
 import database
+import heavy_accuracy
 import ocr_engine
 import plate_locator
 import plates
@@ -76,7 +77,8 @@ class Detector:
             return ai_models.OnnxVehicleDetector(name, config.VEHICLE_IMGSZ, config.CONFIDENCE_THRESHOLD,
                                                  config.VEHICLE_CLASSES)
         if cat == "plate":
-            return ai_models.OnnxPlateDetector(name, config.PLATE_CONFIDENCE_THRESHOLD)
+            return ai_models.OnnxPlateDetector(name, config.PLATE_CONFIDENCE_THRESHOLD,
+                                               imgsz=1280 if tier == "ultra" else 640)
         eng = (ocr_engine.PlateOCR if tier == "light" else ocr_engine.FastPlateEngine)(name)
         if not eng.load():
             raise RuntimeError(eng.error)
@@ -165,12 +167,36 @@ class Detector:
             ai_models.log.warning("Plate detection failed (%s: %s)", type(e).__name__, str(e)[:100])
             return None, 0.0
 
+    def heavy_accuracy_enabled(self) -> bool:
+        """True only when the plate or OCR model selected in Settings and
+        actually loaded is Heavy/Ultra. Light/Medium keep the original path."""
+        return (heavy_accuracy.is_heavy_tier(self.active.get("plate"))
+                or heavy_accuracy.is_heavy_tier(self.active.get("ocr")))
+
     def read_plate_crop(self, crop: np.ndarray):
-        """OCR a plate crop -> (plate_text or None, confidence). Never raises."""
+        """OCR a plate crop -> (plate_text or None, confidence). Never raises.
+
+        Heavy/Ultra plate or OCR selected: also OCR an enhanced crop
+        (upscale/contrast/sharpen, Fouz Khan PR #2) and keep the better read.
+        Any heavy-path failure falls back to the original result. With
+        Light/Medium selected this is exactly the original behaviour."""
         if not self.ocr_ready:
             return None, 0.0
         plate, conf, _ms = self._ocr.read(crop)
-        return plate, conf
+        if not self.heavy_accuracy_enabled():
+            return plate, conf
+        try:
+            enhanced = heavy_accuracy.enhance_plate(crop)
+            e_plate, e_conf, _e_ms = self._ocr.read(enhanced)
+            e_plate = (heavy_accuracy.correct_plate_text(e_plate) or e_plate) if e_plate else None
+            plate = (heavy_accuracy.correct_plate_text(plate) or plate) if plate else None
+            if e_plate and (not plate or e_conf > conf):
+                return e_plate, e_conf
+            return plate, conf
+        except Exception as e:
+            ai_models.log.warning("Heavy accuracy path failed (%s: %s); using original OCR result",
+                                  type(e).__name__, str(e)[:100])
+            return plate, conf
 
     def read_plate(self, frame: np.ndarray, box):
         """Backward-compatible API: -> (plate_text or None, confidence).

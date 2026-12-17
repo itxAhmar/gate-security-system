@@ -40,6 +40,7 @@ import camera as camera_mod
 import config
 import database
 import detector as detector_mod
+import heavy_accuracy
 import ocr_engine
 import plate_locator
 import plates
@@ -619,6 +620,42 @@ def handle_crossing(plate_text, vtype, conf, frame, box, plate_crop, direction, 
     if plate_text and not veh and database.find_vehicle(plate_text, active_only=False):
         note = "This plate belongs to a deactivated record, so it is not an approved vehicle."
     status = "MATCHED" if veh else ("UNKNOWN" if plate_text else "UNCLEAR")
+    # Heavy/Ultra plate or OCR selected in Settings (Fouz Khan PR #2 wiring):
+    # fuzzy suggestion + low-confidence warning for the guard. Suggestion only:
+    # plate_text, status and owner are NEVER changed by this block. With
+    # Light/Medium selected nothing below runs and behaviour is unchanged.
+    heavy_on = False
+    suggestion = None
+    low_conf = False
+    try:
+        heavy_on = detector_obj.heavy_accuracy_enabled()
+    except Exception:
+        heavy_on = False
+    if heavy_on and plate_text:
+        corrected = heavy_accuracy.correct_plate_text(plate_text)
+        if corrected and corrected != plate_text and not veh:
+            corrected_veh = database.find_vehicle(corrected)
+            if corrected_veh:
+                suggestion = {"plate": corrected, "similarity": 1.0}
+        if status == "UNKNOWN" and not suggestion:
+            try:
+                registered = [v["plate"] for v in database.list_vehicles(limit=1000)
+                              if v.get("active") and (v.get("f_active") if v.get("f_active") is not None else 1)]
+                suggestion = heavy_accuracy.fuzzy_suggestion(plate_text, registered)
+            except Exception as e:
+                log.warning("Heavy fuzzy suggestion failed (%s: %s)", type(e).__name__, str(e)[:100])
+                suggestion = None
+        low_conf = heavy_accuracy.is_low_confidence(conf)
+        extra = []
+        if suggestion:
+            extra.append(f"Heavy accuracy suggestion: closest registered plate is {suggestion['plate']} "
+                         f"(similarity {suggestion['similarity']:.0%}). Guard must verify the picture; "
+                         "this is not an automatic match.")
+        if low_conf:
+            extra.append(f"Low-confidence plate read ({float(conf or 0):.0%}). Guard must verify the picture "
+                         "before deciding.")
+        if extra:
+            note = (note + " " if note else "") + " ".join(extra)
     owner = (veh.get("full_name") or veh["owner"]) if veh else None
     anomaly = database.crossing_anomaly(plate_text, direction) if status == "MATCHED" else None   # checked BEFORE the state changes
     ev_id, stay = database.record_event(
@@ -636,8 +673,14 @@ def handle_crossing(plate_text, vtype, conf, frame, box, plate_crop, direction, 
         raise_alert(ev_id, ts, "Plate Unclear", "a", "-", vtype, "The plate could not be read clearly. Please check the picture.")
     elif anomaly:
         raise_alert(ev_id, ts, "Entry/Exit Mismatch", "a", plate_text, vtype, anomaly)
+    elif heavy_on and low_conf and status == "MATCHED":
+        raise_alert(ev_id, ts, "Low-Confidence Plate Read", "a", plate_text, vtype, note)
     _system["db_error"] = ""
-    broadcast_ws({"type": "event", "id": ev_id, "status": status, "direction": direction})
+    event_msg = {"type": "event", "id": ev_id, "status": status, "direction": direction}
+    if heavy_on:
+        event_msg.update({"heavy_accuracy": True, "low_confidence": bool(low_conf),
+                          "suggested_plate": suggestion["plate"] if suggestion else None})
+    broadcast_ws(event_msg)
     ocr_engine.log.info("Event #%s saved: %s %s | %s | plate %s | confidence %.2f | %d ms | %s",
                         ev_id, direction, vtype, status, plate_text or "-", conf, process_ms, source)
 

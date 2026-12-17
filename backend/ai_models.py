@@ -46,18 +46,22 @@ _HF = "https://huggingface.co/morsetechlab/yolov11-license-plate-detection/resol
 _OCR = "https://github.com/ankandrew/cnn-ocr-lp/releases/download/arg-plates/"
 for _n in ("yolo11s.onnx", "yolo11m.onnx"):
     _DOWNLOADS[_n] = "https://github.com/ultralytics/assets/releases/download/v8.4.0/" + _n
-for _n in ("license-plate-finetune-v1s.onnx", "license-plate-finetune-v1m.onnx"):
+for _n in ("license-plate-finetune-v1s.onnx", "license-plate-finetune-v1m.onnx",
+           "license-plate-finetune-v1x.onnx"):
     _DOWNLOADS[_n] = _HF + _n
 for _n in ("cct_xs_v2_global", "cct_s_v2_global"):
     _DOWNLOADS[_n + ".onnx"] = _OCR + _n + ".onnx"
     _DOWNLOADS[_n + "_plate_config.yaml"] = _OCR + _n + "_plate_config.yaml"
 
-# The nine selectable models: category -> tier -> (label, file or PP-OCR name)
+# Selectable models: category -> tier -> (label, file or PP-OCR name).
+# Ultra plate (YOLO11x @1280px, Fouz Khan) downloads on demand like the rest;
+# no model binary is committed to the repository.
 REGISTRY = {
     "vehicle": {"light": ("YOLO11n", config.VEHICLE_MODEL), "medium": ("YOLO11s", "yolo11s.onnx"),
                 "heavy": ("YOLO11m", "yolo11m.onnx")},
     "plate": {"light": ("YOLOv9-tiny", config.PLATE_MODEL), "medium": ("YOLO11s plate", "license-plate-finetune-v1s.onnx"),
-              "heavy": ("YOLO11m plate", "license-plate-finetune-v1m.onnx")},
+              "heavy": ("YOLO11m plate", "license-plate-finetune-v1m.onnx"),
+              "ultra": ("YOLO11x plate (1280px)", "license-plate-finetune-v1x.onnx")},
     "ocr": {"light": ("PP-OCRv5 Mobile", config.OCR_MODEL), "medium": ("FastPlateOCR CCT-XS v2 Global", "cct_xs_v2_global"),
             "heavy": ("FastPlateOCR CCT-S v2 Global", "cct_s_v2_global")},
 }
@@ -168,14 +172,14 @@ class OnnxPlateDetector:
     """YOLOv9-tiny licence-plate detector (end-to-end ONNX, NMS already inside).
     Output rows: [batch_id, x1, y1, x2, y2, class_id, score] in the 384x384 letterboxed image."""
 
-    def __init__(self, model: str, conf: float):
+    def __init__(self, model: str, conf: float, imgsz: int = 640):
         self.path = ensure_model_file(model)
         self.sess = _session(self.path)
         self.input_name = self.sess.get_inputs()[0].name
         self.output_name = self.sess.get_outputs()[0].name
         shp = self.sess.get_inputs()[0].shape
-        # YOLO11 exports are dynamic (size is a string) -> 640
-        self.size = (int(shp[2]), int(shp[3])) if isinstance(shp[2], int) else (640, 640)
+        # YOLO11 exports are dynamic (size is a string) -> imgsz (640, or 1280 for Ultra)
+        self.size = (int(shp[2]), int(shp[3])) if isinstance(shp[2], int) else (imgsz, imgsz)
         self.conf = conf
         self.name = os.path.basename(self.path)
         self.sess.run(None, {self.input_name: np.zeros((1, 3, *self.size), np.float32)})   # warm-up

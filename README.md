@@ -12,7 +12,7 @@ plate, reads it, checks it against the approved faculty/staff vehicles and recor
 pictures. Guards see the result at once (matched / unknown / unreadable) and make the decision; administrators manage
 records, users, reports and settings. It follows the *NPRS SRS v1.2* (see `docs/SRS_TRACEABILITY.md`).
 
-* **GPU when available, CPU always** — ONNX Runtime uses CUDA (NVIDIA) or DirectML (Windows) automatically when present, and falls back to an ordinary CPU when there is no GPU. No PyTorch needed.
+* **GPU when available, CPU always** — ONNX Runtime uses CUDA (NVIDIA), DirectML (Windows), ROCm (AMD on Linux) or CoreML (Apple Silicon GPU / Neural Engine) automatically when present, and falls back to an ordinary CPU when there is no GPU. Runs on **Linux, Windows and macOS**. No PyTorch needed.
 * **Offline after the first run** — fonts, icons, sounds and effects are bundled; only the OCR model is downloaded once.
 * **Safe by design** — the system never opens a gate and never approves a vehicle by itself.
 * **White “liquid” interface** with water-like cursor effects and a different click sound for each kind of click
@@ -51,6 +51,19 @@ python download_models.py --all
 python backend\main.py
 ```
 If model downloading is blocked on a PC (for example an SSL certificate error), download the model files on another computer and copy them into the `models/` folder by hand — the system uses the files that are already there and downloads nothing.
+
+### 1.3 macOS (Apple)
+
+1. Install **Python 3.10 or newer** from [python.org](https://www.python.org/downloads/macos/) or with Homebrew: `brew install python`
+2. Unzip the project, open **Terminal** in the folder, and run:
+```bash
+bash setup.sh     # once: creates .venv, installs the packages, downloads the models (internet needed once)
+bash run.sh       # starts the server
+```
+3. Open **http://localhost:8000**. First sign-in: **admin / admin123** — you must choose your own password immediately.
+
+On **Apple Silicon** (M1/M2/M3/M4) the AI engine uses the GPU / Neural Engine through **CoreML** automatically,
+with CPU fallback if CoreML is unavailable. Intel Macs run on CPU. Details: `docs/GPU.md`.
 
 ## 2. Try it on Kaggle or Google Colab (no installation)
 1. Open `notebooks/University_Gate_Kaggle_Colab.ipynb` in Colab (File → Upload notebook) or Kaggle (Create → Import notebook).
@@ -184,11 +197,14 @@ Sources: Ultralytics assets (vehicle), [MorseTechLab](https://huggingface.co/mor
 ### GPU support with automatic CPU fallback
 
 The AI engine picks the best available device automatically, in this order:
-**CUDA (NVIDIA GPU) → DirectML (Windows GPU) → CPU**. If no GPU is present, or the GPU provider fails to load,
-it falls back to CPU by itself — the system keeps running either way, and Settings shows which provider is in use.
+**CUDA (NVIDIA) → DirectML (Windows) → ROCm (AMD on Linux) → CoreML (Apple Silicon) → CPU**.
+If no GPU is present, or a GPU provider fails to load, it falls back to CPU by itself — the system keeps
+running either way, on Linux, Windows and macOS, and Settings shows which provider is in use.
+Full details: `docs/GPU.md`.
 
 * **NVIDIA GPU (Linux or Windows):** `pip uninstall onnxruntime` then `pip install onnxruntime-gpu`
 * **Windows GPU without CUDA:** `pip install onnxruntime-directml`
+* **Apple Silicon (macOS):** nothing extra — the standard `onnxruntime` package includes CoreML
 * **Force CPU:** set `UGV_DEVICE=cpu`
 
 Heavy models on CPU are slower (about a second per frame) — fine at a gate where vehicles stop, and frames can be

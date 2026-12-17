@@ -12,7 +12,7 @@ plate, reads it, checks it against the approved faculty/staff vehicles and recor
 pictures. Guards see the result at once (matched / unknown / unreadable) and make the decision; administrators manage
 records, users, reports and settings. It follows the *NPRS SRS v1.2* (see `docs/SRS_TRACEABILITY.md`).
 
-* **CPU only** — no GPU, no CUDA, no PyTorch. ONNX Runtime on an ordinary processor.
+* **GPU when available, CPU always** — ONNX Runtime uses CUDA (NVIDIA) or DirectML (Windows) automatically when present, and falls back to an ordinary CPU when there is no GPU. No PyTorch needed.
 * **Offline after the first run** — fonts, icons, sounds and effects are bundled; only the OCR model is downloaded once.
 * **Safe by design** — the system never opens a gate and never approves a vehicle by itself.
 * **White “liquid” interface** with water-like cursor effects and a different click sound for each kind of click
@@ -20,25 +20,37 @@ records, users, reports and settings. It follows the *NPRS SRS v1.2* (see `docs/
 
 ---
 
-## 1. Quick start on Linux with VS Code (CPU only)
+## 1. Quick start
+
+### 1.1 Linux
 
 ```bash
 sudo apt install python3 python3-venv python3-pip        # only if missing
 unzip university-gate-software-cpu-pipeline.zip && cd ugv
-code .                                                    # open the folder in VS Code
-```
-In the VS Code terminal:
-```bash
-./setup.sh        # once: creates .venv, installs the small CPU-only packages, downloads the OCR model (internet needed)
+./setup.sh        # once: creates .venv, installs the packages, downloads the models (internet needed once)
 ./run.sh          # starts the server
 ```
 Open **http://localhost:8000**. First sign-in: **admin / admin123** — you must choose your own password immediately.
-In VS Code you can also press **F5** (“University Gate (CPU)”) or use *Terminal → Run Task*.
+With VS Code you can also open the folder (`code .`) and press **F5** or use *Terminal → Run Task*.
+If `./setup.sh` says permission denied (non-apt distributions), run `bash setup.sh` and then `bash run.sh`.
 
-Windows: double-click `run.bat`. Manual install on any OS:
-```bash
-pip install -r requirements.txt && pip install --no-deps rapidocr && python backend/main.py
+### 1.2 Windows
+
+1. Install **Python 3.10 or newer** from [python.org](https://www.python.org/downloads/) and tick **“Add python.exe to PATH”** during installation.
+2. Unzip the project and open the folder.
+3. Double-click **`run.bat`** — on the first run it creates the environment, installs the packages and downloads the models (internet needed once), then starts the server.
+4. Open **http://localhost:8000**. First sign-in: **admin / admin123** — you must choose your own password immediately.
+
+Manual install on Windows (PowerShell or Command Prompt, inside the project folder):
+```powershell
+py -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+pip install --no-deps rapidocr
+python download_models.py --all
+python backend\main.py
 ```
+If model downloading is blocked on a PC (for example an SSL certificate error), download the model files on another computer and copy them into the `models/` folder by hand — the system uses the files that are already there and downloads nothing.
 
 ## 2. Try it on Kaggle or Google Colab (no installation)
 1. Open `notebooks/University_Gate_Kaggle_Colab.ipynb` in Colab (File → Upload notebook) or Kaggle (Create → Import notebook).
@@ -47,7 +59,7 @@ pip install -r requirements.txt && pip install --no-deps rapidocr && python back
    then use the sample video (`samples/gate_test.mp4`) under *Settings → Test video → “a video file already on the server”*.
 
 A cloud notebook cannot reach a camera inside the campus network, which is why the test video exists. The notebook uses
-the CPU only (no GPU needed). Everything is explained inside the notebook.
+the GPU when the session provides one and falls back to CPU otherwise. Everything is explained inside the notebook.
 
 ## 3. Who can do what
 | | Security guard | Administrator |
@@ -146,22 +158,60 @@ tests/     test_*.py  run_pipeline_check.py  ui/*.mjs        docs/  notebooks/  
 ```
 Licences: Outfit and Barlow Condensed fonts (SIL OFL, in `frontend/fonts/`), YOLO11n (Ultralytics, AGPL-3.0), the plate detector from the *open-image-models* project, PP-OCRv5 (Apache-2.0). Check the licence terms before any commercial or public deployment.
 
-## Selectable AI models
+## 11. AI models — Light / Medium / Heavy selection
+
+Every AI stage has three selectable models — **Light** (fast, for ordinary PCs), **Medium** (balanced) and
+**Heavy** (most accurate, best with a GPU). Any combination works: 3 × 3 × 3 = **27 combinations**.
 
 | Category | Light (default) | Medium | Heavy |
 |---|---|---|---|
 | Vehicle detection | YOLO11n | YOLO11s | YOLO11m |
-| Plate detection | YOLOv9-tiny | YOLO11s | YOLO11m |
-| OCR | PP-OCRv5 Mobile | FastPlateOCR CCT-XS v2 Global | FastPlateOCR CCT-S v2 Global |
+| Plate detection | YOLOv9-tiny | YOLO11s plate | YOLO11m plate |
+| OCR (plate reading) | PP-OCRv5 Mobile | FastPlateOCR CCT-XS v2 Global | FastPlateOCR CCT-S v2 Global |
 
-**Install:** `pip install -r requirements.txt`, `pip install --no-deps rapidocr`, then `python download_models.py --all` (internet needed once).
+**Where to change:** sign in as administrator → **Settings → AI Engine**. Pick any combination, then
+**Test** (loads the models without changing anything), **Apply** (saves and switches now) or **Save**
+(takes effect after restart). A model downloads automatically the first time it is selected (internet needed once),
+or install everything up front:
+
+```bash
+pip install -r requirements.txt
+pip install --no-deps rapidocr
+python download_models.py --all
+```
 Sources: Ultralytics assets (vehicle), [MorseTechLab](https://huggingface.co/morsetechlab/yolov11-license-plate-detection) (YOLO11 plate, AGPL-3.0), open-image-models (YOLOv9-t), ankandrew FastPlateOCR releases.
 
-**Settings:** sign in as administrator, open Settings, AI Engine. Pick any combination. **Test** loads the models without changing anything, **Apply** saves and switches now, **Save** takes effect after restart.
+### GPU support with automatic CPU fallback
 
-**CPU/GPU:** CUDA, then DirectML, then CPU. For NVIDIA: `pip uninstall onnxruntime`, `pip install onnxruntime-gpu`; for Windows DirectML use `onnxruntime-directml`. `UGV_DEVICE=cpu` forces CPU. The card shows the provider in use. These notes replace any earlier "CPU only" statement.
+The AI engine picks the best available device automatically, in this order:
+**CUDA (NVIDIA GPU) → DirectML (Windows GPU) → CPU**. If no GPU is present, or the GPU provider fails to load,
+it falls back to CPU by itself — the system keeps running either way, and Settings shows which provider is in use.
 
-**Testing:** `python -m pytest tests`, then `python download_models.py --all`, then Test/Apply in Settings.
+* **NVIDIA GPU (Linux or Windows):** `pip uninstall onnxruntime` then `pip install onnxruntime-gpu`
+* **Windows GPU without CUDA:** `pip install onnxruntime-directml`
+* **Force CPU:** set `UGV_DEVICE=cpu`
+
+Heavy models on CPU are slower (about a second per frame) — fine at a gate where vehicles stop, and frames can be
+buffered. On a GPU the Heavy combination runs comfortably in real time.
+
+### Heavy accuracy update (v3.6) — by Fouz Khan
+
+Collaborator **Fouz Khan** ([@fouzbuilds](https://github.com/fouzbuilds)) contributed the heavy accuracy update in
+`heavy-update/`, aimed at distant and mildly blurry plates while keeping the Light/Medium/Heavy selection exactly as it is:
+
+1. **Multi-frame voting + best-frame selection** (`heavy-update/code/plate_voting.py`) — the plate is read from many
+   frames of the same vehicle, weighted by OCR confidence and frame sharpness, so one blurry frame never decides.
+2. **Plate crop enhancement before OCR** (`heavy-update/code/plate_enhance.py`) — upscale, local contrast (CLAHE)
+   and sharpening of small or faded plate crops.
+3. **Pakistani plate format correction + fuzzy database match** (`heavy-update/code/plate_format.py`) — fixes O/0,
+   I/1, S/5 type errors by position and suggests the closest registered vehicle to the guard.
+4. **Ultra tier plan** (`heavy-update/docs/UPDATE_PLAN.md`) — a planned fourth Settings tier (YOLO11x plate model at
+   1280 px for distant plates), downloaded only when selected.
+5. **Low-confidence warning** — when a plate is not read confidently, the guard is warned instead of a guessed
+   number being saved silently.
+
+The modules are ready and documented; wiring them into the tracker/OCR pipeline is the next step.
+Full plan and integration notes: `heavy-update/docs/UPDATE_PLAN.md`.
 
 ## Contributors
 

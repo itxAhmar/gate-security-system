@@ -72,9 +72,25 @@ def new_frame():
     return f
 
 
+_PYTEST_CONFIG = None
+
+
+def pytest_configure(config):
+    global _PYTEST_CONFIG
+    _PYTEST_CONFIG = config
+
+
+@pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_logreport(report):
     """On GitHub Actions, surface the failing test name as an annotation so a
     red Windows/Linux job is diagnosable from the run page itself."""
+    yield
     if report.failed and os.environ.get("GITHUB_ACTIONS") == "true":
         detail = str(report.longrepr).replace("\r", " ").replace("\n", " ")[:400]
-        print(f"::error title=Test failed::{report.nodeid} {detail}")
+        capman = _PYTEST_CONFIG.pluginmanager.get_plugin("capturemanager") if _PYTEST_CONFIG else None
+        line = f"::error title=Test failed::{report.nodeid} {detail}"
+        if capman:
+            with capman.global_and_fixture_disabled():
+                print(line, flush=True)
+        else:
+            print(line, flush=True)

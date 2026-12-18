@@ -86,7 +86,7 @@ def pytest_runtest_logreport(report):
     red Windows/Linux job is diagnosable from the run page itself."""
     yield
     if report.failed and os.environ.get("GITHUB_ACTIONS") == "true":
-        detail = str(report.longrepr).replace("\r", " ").replace("\n", " ")[:400]
+        detail = str(report.longrepr).replace("\r", " ").replace("\n", " ")[-900:]
         capman = _PYTEST_CONFIG.pluginmanager.get_plugin("capturemanager") if _PYTEST_CONFIG else None
         line = f"\n::error title=Test failed::{report.nodeid} {detail}"
         if capman:

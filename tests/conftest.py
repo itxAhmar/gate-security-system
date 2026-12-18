@@ -70,3 +70,11 @@ def new_frame():
     f = np.full((360, 640, 3), 120, np.uint8)
     f[100:300, 200:450] = (60, 60, 160)
     return f
+
+
+def pytest_runtest_logreport(report):
+    """On GitHub Actions, surface the failing test name as an annotation so a
+    red Windows/Linux job is diagnosable from the run page itself."""
+    if report.failed and os.environ.get("GITHUB_ACTIONS") == "true":
+        detail = str(report.longrepr).replace("\r", " ").replace("\n", " ")[:400]
+        print(f"::error title=Test failed::{report.nodeid} {detail}")

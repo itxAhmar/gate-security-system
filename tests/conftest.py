@@ -88,7 +88,7 @@ def pytest_runtest_logreport(report):
     if report.failed and os.environ.get("GITHUB_ACTIONS") == "true":
         detail = str(report.longrepr).replace("\r", " ").replace("\n", " ")[:400]
         capman = _PYTEST_CONFIG.pluginmanager.get_plugin("capturemanager") if _PYTEST_CONFIG else None
-        line = f"::error title=Test failed::{report.nodeid} {detail}"
+        line = f"\n::error title=Test failed::{report.nodeid} {detail}"
         if capman:
             with capman.global_and_fixture_disabled():
                 print(line, flush=True)

@@ -1,6 +1,6 @@
 # University Gate — Number Plate Recognition System (NPRS)
 
-**Version 3.7** · Built by **Muhammad Ahmar** — BS Artificial Intelligence student at the University of Layyah · [GitHub](https://github.com/itxAhmar) · [LinkedIn](https://www.linkedin.com/in/muhammad-ahmar-5270b3390) · Licensed under MIT (see `LICENSE`, `NOTICE`; model-weight licences, including AGPL-3.0 Ultralytics weights, are summarised in `docs/LICENSING.md`).
+**Version 3.7.1** · Built by **Muhammad Ahmar** — BS Artificial Intelligence student at the University of Layyah · [GitHub](https://github.com/itxAhmar) · [LinkedIn](https://www.linkedin.com/in/muhammad-ahmar-5270b3390) · Licensed under MIT (see `LICENSE`, `NOTICE`; model-weight licences, including AGPL-3.0 Ultralytics weights, are summarised in `docs/LICENSING.md`).
 
 [![CI](https://github.com/itxAhmar/gate-security-system/actions/workflows/ci.yml/badge.svg)](https://github.com/itxAhmar/gate-security-system/actions/workflows/ci.yml)
 
@@ -14,7 +14,7 @@ plate, reads it, checks it against the approved faculty/staff vehicles and recor
 pictures. Guards see the result at once (matched / unknown / unreadable) and make the decision; administrators manage
 records, users, reports and settings. It follows the *NPRS SRS v1.2* (see `docs/SRS_TRACEABILITY.md`).
 
-* **GPU when available, CPU always** — ONNX Runtime uses CUDA (NVIDIA), DirectML (Windows), ROCm (AMD on Linux) or CoreML (Apple Silicon GPU / Neural Engine) automatically when present, and falls back to an ordinary CPU when there is no GPU. Runs on **Linux, Windows and macOS**. No PyTorch needed.
+* **GPU when available, CPU always** — ONNX Runtime uses CUDA (NVIDIA), DirectML (Windows), ROCm (AMD on Linux) or CoreML (Apple Silicon GPU / Neural Engine) automatically when present, and falls back to an ordinary CPU when there is no GPU. Runs on **Windows, macOS and Linux**. No PyTorch needed.
 * **Offline after the first run** — fonts, icons, sounds and effects are bundled; only the OCR model is downloaded once.
 * **Safe by design** — the system never opens a gate and never approves a vehicle by itself.
 * **White “liquid” interface** with water-like cursor effects and a different click sound for each kind of click
@@ -24,19 +24,7 @@ records, users, reports and settings. It follows the *NPRS SRS v1.2* (see `docs/
 
 ## 1. Quick start
 
-### 1.1 Linux
-
-```bash
-sudo apt install python3 python3-venv python3-pip        # only if missing
-unzip university-gate-software-cpu-pipeline.zip && cd ugv
-./setup.sh        # once, CPU install: creates .venv, installs the packages, downloads the models (internet needed once)
-./run-cpu.sh      # CPU-only start (./run.sh = auto GPU-if-available, ./run-gpu.sh = GPU with provider check)
-```
-Open **http://localhost:8000**. First sign-in: **admin / admin123** — you must choose your own password immediately.
-With VS Code you can also open the folder (`code .`) and press **F5** or use *Terminal → Run Task*.
-If `./setup.sh` says permission denied (non-apt distributions), run `bash setup.sh` and then `bash run.sh`.
-
-### 1.2 Windows
+### 1.1 Windows
 
 1. Install **Python 3.10 or newer** from [python.org](https://www.python.org/downloads/) and tick **“Add python.exe to PATH”** during installation.
 2. Unzip the project and open the folder.
@@ -54,7 +42,7 @@ python backend\main.py
 ```
 If model downloading is blocked on a PC (for example an SSL certificate error), download the model files on another computer and copy them into the `models/` folder by hand — the system uses the files that are already there and downloads nothing.
 
-### 1.3 macOS (Apple)
+### 1.2 macOS (Apple)
 
 1. Install **Python 3.10 or newer** from [python.org](https://www.python.org/downloads/macos/) or with Homebrew: `brew install python`
 2. Unzip the project, open **Terminal** in the folder, and run:
@@ -66,6 +54,18 @@ bash run-cpu.sh   # CPU-only start (bash run.sh = auto, incl. CoreML on Apple Si
 
 On **Apple Silicon** (M1/M2/M3/M4) the AI engine uses the GPU / Neural Engine through **CoreML** automatically,
 with CPU fallback if CoreML is unavailable. Intel Macs run on CPU. Details: `docs/GPU.md`.
+
+### 1.3 Linux
+
+```bash
+sudo apt install python3 python3-venv python3-pip        # only if missing
+unzip university-gate-software-cpu-pipeline.zip && cd ugv
+./setup.sh        # once, CPU install: creates .venv, installs the packages, downloads the models (internet needed once)
+./run-cpu.sh      # CPU-only start (./run.sh = auto GPU-if-available, ./run-gpu.sh = GPU with provider check)
+```
+Open **http://localhost:8000**. First sign-in: **admin / admin123** — you must choose your own password immediately.
+With VS Code you can also open the folder (`code .`) and press **F5** or use *Terminal → Run Task*.
+If `./setup.sh` says permission denied (non-apt distributions), run `bash setup.sh` and then `bash run.sh`.
 
 ## 2. Try it on Kaggle or Google Colab (no installation)
 1. Open `notebooks/University_Gate_Kaggle_Colab.ipynb` in Colab (File → Upload notebook) or Kaggle (Create → Import notebook).
@@ -206,23 +206,23 @@ Sources: Ultralytics assets (vehicle), [MorseTechLab](https://huggingface.co/mor
 The AI engine picks the best available device automatically, in this order:
 **CUDA (NVIDIA) → DirectML (Windows) → ROCm (AMD on Linux) → CoreML (Apple Silicon) → CPU**.
 If no GPU is present, or a GPU provider fails to load, it falls back to CPU by itself — the system keeps
-running either way, on Linux, Windows and macOS, and Settings shows which provider is in use.
+running either way, on Windows, macOS and Linux, and Settings shows which provider is in use.
 Full details: `docs/GPU.md`.
 
 CPU and GPU installs are separate — never install `onnxruntime` and a GPU build together:
 
-* **CPU (default):** `./setup.sh` then `./run-cpu.sh` (Windows: `run-cpu.bat`)
-* **NVIDIA GPU (Linux):** `./setup.sh --gpu` then `./run-gpu.sh` — the launcher checks and prints the provider first
+* **CPU (default):** Windows: `run-cpu.bat` (macOS/Linux: `./setup.sh` then `./run-cpu.sh`)
 * **NVIDIA GPU (Windows):** `pip uninstall onnxruntime` then `pip install onnxruntime-gpu`, create an empty `.gpu` file, then `run-gpu.bat`
 * **Windows GPU without CUDA:** `pip install onnxruntime-directml` (same `.gpu` file), then `run-gpu.bat`
-* **AMD ROCm (Linux):** install the matching ONNX Runtime ROCm build, set `UGV_DEVICE=rocm`, then `./run-gpu.sh`
 * **Apple Silicon (macOS):** nothing extra — the standard `onnxruntime` package includes CoreML; use `./run.sh`
-* **Force CPU:** `./run-cpu.sh` / `run-cpu.bat`, or set `UGV_DEVICE=cpu`
+* **NVIDIA GPU (Linux):** `./setup.sh --gpu` then `./run-gpu.sh` — the launcher checks and prints the provider first
+* **AMD ROCm (Linux):** install the matching ONNX Runtime ROCm build, set `UGV_DEVICE=rocm`, then `./run-gpu.sh`
+* **Force CPU:** `run-cpu.bat` / `./run-cpu.sh`, or set `UGV_DEVICE=cpu`
 
 The active provider is read back from each live model session and shown in
 **Settings → AI engine** and `GET /api/ai/status`; if a GPU provider cannot
 load, the system runs on CPU and shows the reason — GPU is never claimed for a
-CPU session. CI verifies the CPU path on Linux and Windows; real GPU hardware
+CPU session. CI verifies the CPU path on Windows and Linux; real GPU hardware
 still needs a manual check (see `docs/GPU.md`).
 
 Heavy models on CPU are slower (about a second per frame) — fine at a gate where vehicles stop, and frames can be

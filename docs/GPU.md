@@ -16,11 +16,11 @@ Silicon) → CPU**.
 
 ## Launchers (pick one, they are named for what they do)
 
-| Launcher | Linux / macOS | Windows | Behaviour |
+| Launcher | Windows | macOS / Linux | Behaviour |
 |---|---|---|---|
-| Auto | `./run.sh` | `run.bat` | GPU provider if it really loads, else CPU. Does **not** hide GPUs. |
-| CPU-only | `./run-cpu.sh` | `run-cpu.bat` | Deliberately forces CPU (`UGV_DEVICE=cpu`, hides NVIDIA devices). For CPU-only machines or debugging. |
-| GPU | `./run-gpu.sh` | `run-gpu.bat` | Checks and prints the available ONNX Runtime providers first; with no GPU provider installed it says so plainly and the app runs on CPU as a labelled fallback. |
+| Auto | `run.bat` | `./run.sh` | GPU provider if it really loads, else CPU. Does **not** hide GPUs. |
+| CPU-only | `run-cpu.bat` | `./run-cpu.sh` | Deliberately forces CPU (`UGV_DEVICE=cpu`, hides NVIDIA devices). For CPU-only machines or debugging. |
+| GPU | `run-gpu.bat` | `./run-gpu.sh` | Checks and prints the available ONNX Runtime providers first; with no GPU provider installed it says so plainly and the app runs on CPU as a labelled fallback. |
 
 If a `.sh` file is not executable (for example after unzipping), run it with
 `bash run-gpu.sh` (same for the others).
@@ -29,44 +29,49 @@ If a `.sh` file is not executable (for example after unzipping), run it with
 
 Python 3.10 or newer.
 
+Windows: double-click `run-cpu.bat` (or `run.bat`), or manually
+`pip install -r requirements.txt` then `pip install --no-deps rapidocr`.
+
+macOS / Linux:
+
 ```bash
-./setup.sh            # Linux/macOS: .venv + requirements.txt (plain onnxruntime)
+./setup.sh            # macOS/Linux: .venv + requirements.txt (plain onnxruntime)
 ./run-cpu.sh          # or ./run.sh
 ```
 
-Windows: double-click `run-cpu.bat` (or `run.bat`), or manually
-`pip install -r requirements.txt` then `pip install --no-deps rapidocr`.
-The CPU path is what CI verifies on Linux and Windows (`.github/workflows/ci.yml`,
+The CPU path is what CI verifies on Windows and Linux (`.github/workflows/ci.yml`,
 `UGV_DEVICE=cpu`).
 
 ## GPU install (separate, optional)
 
 Never install `onnxruntime` and a GPU build in the same environment.
 
-### NVIDIA (CUDA) — Linux or Windows
+### NVIDIA (CUDA) — Windows or Linux
 Needs an NVIDIA GPU, a current driver, and **CUDA 12.x + cuDNN 9** installed.
+
+Windows: `pip uninstall -y onnxruntime`, `pip install onnxruntime-gpu`, create
+an empty file named `.gpu` in the project folder (so `run.bat` does not
+reinstall the CPU runtime over it), then `run-gpu.bat`.
+
+Linux:
 
 ```bash
 ./setup.sh --gpu      # Linux: swaps onnxruntime for onnxruntime-gpu (requirements-gpu.txt)
 ./run-gpu.sh
 ```
 
-Windows: `pip uninstall -y onnxruntime`, `pip install onnxruntime-gpu`, create
-an empty file named `.gpu` in the project folder (so `run.bat` does not
-reinstall the CPU runtime over it), then `run-gpu.bat`.
-
 ### Any Windows GPU (DirectML)
 `pip uninstall -y onnxruntime`, `pip install onnxruntime-directml`, create the
 `.gpu` file, set `UGV_DEVICE=directml`, start with `run-gpu.bat`.
+
+### Apple Silicon (macOS)
+Nothing extra: the standard `onnxruntime` package includes CoreML. Use
+`./run.sh` or `./run-gpu.sh`. Intel Macs run on CPU.
 
 ### AMD ROCm (Linux)
 Install the ONNX Runtime ROCm build matching your ROCm version (see the ONNX
 Runtime install docs; no single version is pinned in `requirements-gpu.txt`),
 set `UGV_DEVICE=rocm`, start with `./run-gpu.sh`.
-
-### Apple Silicon (macOS)
-Nothing extra: the standard `onnxruntime` package includes CoreML. Use
-`./run.sh` or `./run-gpu.sh`. Intel Macs run on CPU.
 
 ## Settings (`ugv.env`)
 ```
@@ -86,8 +91,8 @@ the model runs on the CPU and the reason is logged and shown in Settings.
    `python tools/benchmark_ai.py` (timings).
 
 ## Tested versions and honest limits
-- CPU: Python 3.10+ with `requirements.txt`; verified by CI on Linux and
-  Windows, Python 3.11 and 3.12.
+- CPU: Python 3.10+ with `requirements.txt`; verified by CI on Windows and
+  Linux, Python 3.11 and 3.12.
 - GPU packages are pinned only as `onnxruntime-gpu>=1.19` /
   `onnxruntime-directml>=1.19` in `requirements-gpu.txt`. The provider
   selection, fallback and reporting logic is covered by tests (including a

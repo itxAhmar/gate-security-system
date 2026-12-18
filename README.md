@@ -1,6 +1,6 @@
 # University Gate — Number Plate Recognition System (NPRS)
 
-**Version 3.7.1** · Built by **Muhammad Ahmar** — BS Artificial Intelligence student at the University of Layyah · [GitHub](https://github.com/itxAhmar) · [LinkedIn](https://www.linkedin.com/in/muhammad-ahmar-5270b3390) · Licensed under MIT (see `LICENSE`, `NOTICE`; model-weight licences, including AGPL-3.0 Ultralytics weights, are summarised in `docs/LICENSING.md`).
+**Version 3.7.2** · Built by **Muhammad Ahmar** — BS Artificial Intelligence student at the University of Layyah · [GitHub](https://github.com/itxAhmar) · [LinkedIn](https://www.linkedin.com/in/muhammad-ahmar-5270b3390) · Licensed under MIT (see `LICENSE`, `NOTICE`; model-weight licences, including AGPL-3.0 Ultralytics weights, are summarised in `docs/LICENSING.md`).
 
 [![CI](https://github.com/itxAhmar/gate-security-system/actions/workflows/ci.yml/badge.svg)](https://github.com/itxAhmar/gate-security-system/actions/workflows/ci.yml)
 

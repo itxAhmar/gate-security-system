@@ -19,6 +19,7 @@ import database
 
 PBKDF2_ITERATIONS = 200_000
 SESSION_TTL_SECONDS = 12 * 3600          # sliding: renewed while the user is active
+SESSION_REMEMBER_TTL_SECONDS = 30 * 24 * 3600   # "Remember me": 30 days, sliding
 SESSION_TOUCH_EVERY = 60                 # write "last seen" to the DB at most once a minute per session
 
 MAX_FAILED_LOGINS = 5
@@ -117,9 +118,9 @@ def _hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def create_session(user: dict) -> str:
+def create_session(user: dict, ttl_seconds: int = SESSION_TTL_SECONDS) -> str:
     token = secrets.token_urlsafe(32)
-    database.session_create(_hash_token(token), user["id"], SESSION_TTL_SECONDS)
+    database.session_create(_hash_token(token), user["id"], ttl_seconds)
     return token
 
 
@@ -147,3 +148,34 @@ def destroy_user_sessions(user_id: int, keep_token: str = None):
 def clear_all_sessions():
     """Used after a backup restore: the restored data may not contain the accounts that were signed in."""
     database.session_delete_all()
+
+
+# ---------- invitation / reset tokens ----------
+def new_token() -> str:
+    """URL-safe random token (256 bits). Only hash_token(token) is ever stored."""
+    return secrets.token_urlsafe(32)
+
+
+def hash_token(token: str) -> str:
+    return hashlib.sha256((token or "").encode()).hexdigest()
+
+
+# ---------- small in-memory rate limiter (activation, forgot-password) ----------
+_rl_lock = threading.Lock()
+_rl: dict = {}
+
+
+def rate_limited(key: str, limit: int, window_s: int) -> bool:
+    """True when `key` already made `limit` calls in the last `window_s` seconds (this call is then NOT counted)."""
+    now = time.time()
+    with _rl_lock:
+        hits = [t for t in _rl.get(key, []) if now - t < window_s]
+        if len(hits) >= limit:
+            _rl[key] = hits
+            return True
+        hits.append(now)
+        _rl[key] = hits
+        if len(_rl) > 5000:
+            for k in list(_rl)[:2500]:
+                _rl.pop(k, None)
+    return False

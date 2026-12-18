@@ -1,6 +1,7 @@
 # Changelog
 ## 3.7.2 (2026-12-18)
 * CI fixed honestly — no tests deleted or weakened: the Google sign-in, e-mail invitation, activation, forgot/reset-password and Remember-Me backend that the frontend, docs and tests already described (lost when the v3.3/v3.4 backend replaced the v3.2 one) is restored and wired to the current pipeline: schema v3 upgrade (user e-mail/full-name/invite status/Google link + hashed single-use invitation tokens, idempotent on existing databases), invitation/resend/cancel, activation, generic forgot-password + reset, providers endpoint, Google OAuth start/callback (invited + activated accounts only, role always from our database), sign-in by e-mail, and 30-day Remember-Me sessions. Setup order stays **Windows first, then Apple/macOS, then Linux**.
+* Windows file-lock fix: replacing/removing the test video reconfigures the camera first and retries the delete, so the old clip is really removed on Windows too.
 * Demo bootstrap no longer depends on a sample video that is not in Git: if `samples/gate_test.mp4` is absent it generates the synthetic SAU-5341 clip into the data folder, so a fresh clone works.
 * Full test suite: **156 passed, 7 skipped, 0 failed** (Python 3.12, CPU path; skips are model-file tests — models download on first run). The heavy accuracy path by Fouz Khan (@fouzbuilds, v3.6, wired in PR #4, Heavy/Ultra only), 36 model combinations, GPU provider order CUDA → DirectML → ROCm → CoreML → CPU, and `LICENSE`/`NOTICE` ownership are unchanged.
 ## 3.7.1 (2026-12-18)

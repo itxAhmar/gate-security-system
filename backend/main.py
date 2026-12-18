@@ -1886,13 +1886,17 @@ def _use_test_video(path: str, user, label: str):
     old = database.get_setting("fallback_video", "")
     database.set_settings({"fallback_video": path})
     _invalidate_settings()
-    if old and old != path and os.path.abspath(os.path.dirname(old)) == os.path.abspath(FALLBACK_DIR) and os.path.isfile(old):
-        try:
-            os.remove(old)
-        except OSError:
-            pass
     database.add_audit(user["username"], f"Test video set: {label}", "settings", None, None, {"test_video": os.path.basename(path)})
-    reconfigure_camera()
+    reconfigure_camera()          # camera drops the old file first (Windows locks open files)
+    if old and old != path and os.path.abspath(os.path.dirname(old)) == os.path.abspath(FALLBACK_DIR):
+        for _ in range(30):       # give the camera thread a moment to release it
+            try:
+                os.remove(old)
+                break
+            except FileNotFoundError:
+                break
+            except OSError:
+                time.sleep(0.1)
 
 
 @app.post("/api/settings/fallback-video")

@@ -98,5 +98,28 @@ def model_path(name_or_path: str) -> str:
     return os.path.join(MODELS_DIR, name_or_path)
 
 
+# ---- device / GPU -----------------------------------------------------------
+# auto (default): CUDA -> DirectML -> ROCm -> CoreML -> CPU, first provider that
+# really loads. cpu: never use a GPU. Or name one: cuda|tensorrt|directml|rocm|coreml|openvino
+# (falls back to CPU with a logged reason if it cannot load; see docs/GPU.md).
+DEVICE = _get(["UGV_DEVICE"], "auto").strip().lower()
+if DEVICE not in ("auto", "cpu", "cuda", "tensorrt", "directml", "rocm", "coreml", "openvino"):
+    DEVICE = "auto"
+GPU_DEVICE_ID = _num(["UGV_GPU_ID"], 0, int, lo=0, hi=15)
+LOG_PERF = _get(["UGV_LOG_PERF"], "0") == "1"
+AUTO_DOWNLOAD_MODELS = _get(["UGV_AUTO_DOWNLOAD_MODELS"], "1") != "0"
+
+# ---- optional integrations (empty = not set up) ------------------------------
+GOOGLE_CLIENT_ID = _get(["GOOGLE_CLIENT_ID"], "")
+GOOGLE_CLIENT_SECRET = _get(["GOOGLE_CLIENT_SECRET"], "")
+GOOGLE_REDIRECT_URI = _get(["GOOGLE_REDIRECT_URI"], "")
+PUBLIC_URL = _get(["UGV_PUBLIC_URL", "PUBLIC_URL"], "").rstrip("/")
+SMTP_HOST = _get(["UGV_SMTP_HOST"], "")
+SMTP_PORT = _num(["UGV_SMTP_PORT"], 587, int, lo=1, hi=65535)
+SMTP_USER = _get(["UGV_SMTP_USER"], "")
+SMTP_PASS = _get(["UGV_SMTP_PASS"], "")
+SMTP_FROM = _get(["UGV_SMTP_FROM"], "")
+
+
 def cpu_threads() -> int:
     return CPU_THREADS or max(1, min(4, os.cpu_count() or 2))

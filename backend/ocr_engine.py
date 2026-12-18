@@ -162,7 +162,7 @@ class PlateOCR:
                 "Rec.ocr_version": version,
                 "Rec.rec_batch_num": 4,
                 "EngineConfig.onnxruntime.use_cuda": "CUDAExecutionProvider" in ai_models.providers(),
-                "EngineConfig.onnxruntime.use_dml": False,
+                "EngineConfig.onnxruntime.use_dml": "DmlExecutionProvider" in ai_models.providers(),
                 "EngineConfig.onnxruntime.intra_op_num_threads": threads,
                 "EngineConfig.onnxruntime.inter_op_num_threads": 1,
             })

@@ -2,7 +2,7 @@
 """
 ai_models.py
 The two detection models of the pipeline, both as ONNX files run by ONNX Runtime
-on the CPU. No PyTorch, no Ultralytics package, no CUDA.
+on the CPU by default, or on a GPU provider when one really loads (device.py). No PyTorch, no Ultralytics package.
 
   OnnxVehicleDetector : YOLO11n (nano) -> car / motorcycle / bus / truck boxes
   OnnxPlateDetector   : YOLOv9-tiny (384px) -> number-plate box, used ONLY on a vehicle crop
@@ -19,6 +19,7 @@ import cv2
 import numpy as np
 
 import config
+import device
 
 log = logging.getLogger("ugv.ai")
 if not log.handlers:
@@ -68,11 +69,11 @@ REGISTRY = {
 
 
 def providers() -> List[str]:
-    """Best available ONNX Runtime providers, CPU always last. UGV_DEVICE=cpu forces CPU."""
-    import onnxruntime as ort
-    have = ort.get_available_providers()
-    want = [] if os.environ.get("UGV_DEVICE", "").lower() == "cpu" else ["CUDAExecutionProvider", "DmlExecutionProvider"]
-    return [p for p in want if p in have] + ["CPUExecutionProvider"]
+    """Providers to try, CPU always last, in CUDA -> DirectML -> ROCm -> CoreML order.
+    UGV_DEVICE=cpu forces CPU; a named provider that is unavailable falls back to CPU
+    (device.create_session records the reason; nothing claims GPU unless a session
+    really reports a GPU provider)."""
+    return device.wanted_providers() + [device.CPU]
 
 
 def ensure_model_file(name_or_path: str) -> str:
@@ -90,18 +91,29 @@ def ensure_model_file(name_or_path: str) -> str:
     return path
 
 
-def _session(path: str):
-    import onnxruntime as ort
-    so = ort.SessionOptions()
-    so.intra_op_num_threads = config.cpu_threads()
-    so.inter_op_num_threads = 1
-    so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
-    so.log_severity_level = 3
-    try:
-        return ort.InferenceSession(path, sess_options=so, providers=providers())
-    except Exception as e:
-        log.warning("GPU session failed (%s); falling back to CPU", str(e)[:100])
-        return ort.InferenceSession(path, sess_options=so, providers=["CPUExecutionProvider"])
+def _session(path: str, role: str):
+    """Session via device.py so the active provider is read back from the session
+    itself and any GPU fallback reason is recorded for Settings / /api/ai/status."""
+    return device.create_session(path, role)
+
+
+def decode_yolo_plate(rows, conf: float):
+    """Ultralytics plate export [1, 4+nc, N] -> [(x1, y1, x2, y2, score), ...] in
+    input-image pixels, best first, after NMS. Empty list when nothing passes."""
+    rows = np.asarray(rows)
+    if rows.ndim != 3 or rows.shape[1] < 5:
+        return []
+    p = rows[0].T                                   # (N, 4+nc)
+    s = p[:, 4:].max(1)
+    p, s = p[s >= conf], s[s >= conf]
+    if not len(s):
+        return []
+    xywh = np.stack([p[:, 0] - p[:, 2] / 2, p[:, 1] - p[:, 3] / 2, p[:, 2], p[:, 3]], 1)
+    keep = np.array(cv2.dnn.NMSBoxes(xywh.tolist(), s.tolist(), conf, 0.5)).flatten()
+    out = [(float(xywh[i][0]), float(xywh[i][1]), float(xywh[i][0] + xywh[i][2]),
+            float(xywh[i][1] + xywh[i][3]), float(s[i])) for i in keep]
+    out.sort(key=lambda t: -t[4])
+    return out
 
 
 def _letterbox(img: np.ndarray, size_hw: Tuple[int, int]):
@@ -130,7 +142,7 @@ class OnnxVehicleDetector:
 
     def __init__(self, model: str, imgsz: int, conf: float, classes: List[str]):
         self.path = ensure_model_file(model)
-        self.sess = _session(self.path)
+        self.sess = _session(self.path, "vehicle")
         self.input_name = self.sess.get_inputs()[0].name
         shp = self.sess.get_inputs()[0].shape
         # fixed-size exports keep their own size; dynamic ones use VEHICLE_IMGSZ
@@ -174,7 +186,7 @@ class OnnxPlateDetector:
 
     def __init__(self, model: str, conf: float, imgsz: int = 640):
         self.path = ensure_model_file(model)
-        self.sess = _session(self.path)
+        self.sess = _session(self.path, "plate")
         self.input_name = self.sess.get_inputs()[0].name
         self.output_name = self.sess.get_outputs()[0].name
         shp = self.sess.get_inputs()[0].shape
@@ -192,12 +204,8 @@ class OnnxPlateDetector:
         rows = np.asarray(self.sess.run([self.output_name], {self.input_name: _to_tensor(img)})[0])
         H, W = vehicle_crop.shape[:2]
         if rows.ndim == 3 and rows.shape[1] < rows.shape[2]:   # raw YOLO11 [1, 4+nc, N] -> same row layout
-            p = rows[0].T
-            s = p[:, 4:].max(1)
-            p, s = p[s >= self.conf], s[s >= self.conf]
-            xywh = np.stack([p[:, 0] - p[:, 2] / 2, p[:, 1] - p[:, 3] / 2, p[:, 2], p[:, 3]], 1)
-            keep = np.array(cv2.dnn.NMSBoxes(xywh.tolist(), s.tolist(), self.conf, 0.5)).flatten() if len(s) else []
-            rows = np.array([[0, x, y, x + w, y + h, 0, s[i]] for i in keep for x, y, w, h in [xywh[i]]]).reshape(-1, 7)
+            decoded = decode_yolo_plate(rows, self.conf)
+            rows = np.array([[0, x1, y1, x2, y2, 0, score] for x1, y1, x2, y2, score in decoded]).reshape(-1, 7)
         out = []
         for row in rows.reshape(-1, rows.shape[-1]):
             score = float(row[6])

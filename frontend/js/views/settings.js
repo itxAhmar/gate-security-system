@@ -124,8 +124,19 @@ export default async function mount(ctx) {
         aiBody.append(field(label, pick[c]));
       }
       const aiStatus = h("p", { class: "hint" });
+      const aiProvider = h("p", { class: "hint" });
       const showDevice = (d) => { aiStatus.textContent = "Running on: " + (Object.entries(d || {}).map(([c, p]) => `${c} ${String(p).replace("ExecutionProvider", "")}`).join(", ") || "no model loaded"); };
       showDevice(ai.device);
+      const showProvider = async () => {
+        try {
+          const st = await get("/api/ai/status");
+          const fallbacks = Object.entries(st.models || {}).filter(([, m]) => m.fallback).map(([c, m]) => `${c}: ${m.fallback}`);
+          aiProvider.textContent = `Active ONNX provider is read from each live session. Requested: ${st.requested} · available here: ${(st.available_providers || []).join(", ") || "none"}` +
+            (st.gpu_active ? " · GPU active" : " · running on CPU (no GPU claimed)") +
+            (fallbacks.length ? " · Fallback: " + fallbacks.join(" | ") : "");
+        } catch (e) { aiProvider.textContent = ""; }
+      };
+      showProvider();
       const aiButton = (action, label, cls) => {
         const b = h("button", { class: "btn " + cls }, label);
         b.addEventListener("click", () => withBusy(b, async () => {
@@ -133,12 +144,12 @@ export default async function mount(ctx) {
             const r = await post("/api/ai/" + action, { vehicle: pick.vehicle.value, plate: pick.plate.value, ocr: pick.ocr.value });
             const bad = Object.entries(r.result || {}).filter(([, e]) => e).map(([c, e]) => `${c}: ${e}`);
             toast(bad.length ? bad.join(" | ") : { save: "Saved (used after restart)", apply: "Models applied", test: "All three models load correctly" }[action], bad.length ? "bad" : "ok");
-            showDevice((await get("/api/ai/models")).device);
+            showDevice((await get("/api/ai/models")).device); showProvider();
           } catch (e) { toast(e.message, "bad"); }
         }));
         return b;
       };
-      aiBody.append(h("div", { class: "row wrap" }, aiButton("save", "Save", ""), aiButton("apply", "Apply", "btn-primary"), aiButton("test", "Test", "")), aiStatus);
+      aiBody.append(h("div", { class: "row wrap" }, aiButton("save", "Save", ""), aiButton("apply", "Apply", "btn-primary"), aiButton("test", "Test", "")), aiStatus, aiProvider);
     } catch (e) { clear(aiBody).append(h("span", { class: "muted small" }, "Not available: " + e.message)); }
   })();
   root.append(card("Demo data", "About 12 fictional owners and 14 vehicles to try the system. Remove them before live use.", dstat, h("div", { class: "row wrap" }, dLoad, dRemove),

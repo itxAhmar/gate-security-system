@@ -45,8 +45,8 @@ def wanted_providers() -> List[str]:
         return []
     if config.DEVICE == "auto":
         return [p for p in AUTO_ORDER if p in avail][:1]
-    p = PROVIDER[config.DEVICE]
-    return [p] if p in avail else []
+    p = PROVIDER.get(config.DEVICE)
+    return [p] if p and p in avail else []
 
 
 def provider_options(name: str) -> dict:
@@ -110,7 +110,7 @@ def record(role: str, ms: float):
         m["runs"] += 1
         m["last_ms"] = round(ms, 1)
         m["avg_ms"] = round(m["avg_ms"] + (ms - m["avg_ms"]) / min(m["runs"], 50), 1)
-        if config.LOG_PERF and m["runs"] in (1, 50, 500) or (config.LOG_PERF and m["runs"] % 5000 == 0):
+        if config.LOG_PERF and (m["runs"] in (1, 50, 500) or m["runs"] % 5000 == 0):
             log.info("%s inference on %s: avg %.1f ms over %d runs", role, m["provider"], m["avg_ms"], m["runs"])
 
 

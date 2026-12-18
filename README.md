@@ -1,6 +1,8 @@
 # University Gate — Number Plate Recognition System (NPRS)
 
-**Version 3.6** · Built by **Muhammad Ahmar** — BS Artificial Intelligence student at the University of Layyah · [GitHub](https://github.com/itxAhmar) · [LinkedIn](https://www.linkedin.com/in/muhammad-ahmar-5270b3390) · Licensed under MIT (see `LICENSE`, `NOTICE`).
+**Version 3.7** · Built by **Muhammad Ahmar** — BS Artificial Intelligence student at the University of Layyah · [GitHub](https://github.com/itxAhmar) · [LinkedIn](https://www.linkedin.com/in/muhammad-ahmar-5270b3390) · Licensed under MIT (see `LICENSE`, `NOTICE`; model-weight licences, including AGPL-3.0 Ultralytics weights, are summarised in `docs/LICENSING.md`).
+
+[![CI](https://github.com/itxAhmar/gate-security-system/actions/workflows/ci.yml/badge.svg)](https://github.com/itxAhmar/gate-security-system/actions/workflows/ci.yml)
 
 ![Gate Security System demo — live vehicle and plate detection at the university gate](docs/demo.gif)
 
@@ -27,8 +29,8 @@ records, users, reports and settings. It follows the *NPRS SRS v1.2* (see `docs/
 ```bash
 sudo apt install python3 python3-venv python3-pip        # only if missing
 unzip university-gate-software-cpu-pipeline.zip && cd ugv
-./setup.sh        # once: creates .venv, installs the packages, downloads the models (internet needed once)
-./run.sh          # starts the server
+./setup.sh        # once, CPU install: creates .venv, installs the packages, downloads the models (internet needed once)
+./run-cpu.sh      # CPU-only start (./run.sh = auto GPU-if-available, ./run-gpu.sh = GPU with provider check)
 ```
 Open **http://localhost:8000**. First sign-in: **admin / admin123** — you must choose your own password immediately.
 With VS Code you can also open the folder (`code .`) and press **F5** or use *Terminal → Run Task*.
@@ -38,7 +40,7 @@ If `./setup.sh` says permission denied (non-apt distributions), run `bash setup.
 
 1. Install **Python 3.10 or newer** from [python.org](https://www.python.org/downloads/) and tick **“Add python.exe to PATH”** during installation.
 2. Unzip the project and open the folder.
-3. Double-click **`run.bat`** — on the first run it creates the environment, installs the packages and downloads the models (internet needed once), then starts the server.
+3. Double-click **`run-cpu.bat`** for CPU-only (or `run.bat` for auto, `run-gpu.bat` for GPU with a provider check) — on the first run it creates the environment, installs the packages and downloads the models (internet needed once), then starts the server.
 4. Open **http://localhost:8000**. First sign-in: **admin / admin123** — you must choose your own password immediately.
 
 Manual install on Windows (PowerShell or Command Prompt, inside the project folder):
@@ -57,8 +59,8 @@ If model downloading is blocked on a PC (for example an SSL certificate error), 
 1. Install **Python 3.10 or newer** from [python.org](https://www.python.org/downloads/macos/) or with Homebrew: `brew install python`
 2. Unzip the project, open **Terminal** in the folder, and run:
 ```bash
-bash setup.sh     # once: creates .venv, installs the packages, downloads the models (internet needed once)
-bash run.sh       # starts the server
+bash setup.sh     # once, CPU install: creates .venv, installs the packages, downloads the models (internet needed once)
+bash run-cpu.sh   # CPU-only start (bash run.sh = auto, incl. CoreML on Apple Silicon)
 ```
 3. Open **http://localhost:8000**. First sign-in: **admin / admin123** — you must choose your own password immediately.
 
@@ -169,7 +171,7 @@ frontend/  index.html  css/  js/ (main, sfx, fx, ui, api, views/*)  fonts/ (OFL)
 models/    yolo11n.onnx  yolo-v9-t-384-license-plates-end2end.onnx   (+ the OCR model after setup)
 tests/     test_*.py  run_pipeline_check.py  ui/*.mjs        docs/  notebooks/  samples/
 ```
-Licences: Outfit and Barlow Condensed fonts (SIL OFL, in `frontend/fonts/`), YOLO11n (Ultralytics, AGPL-3.0), the plate detector from the *open-image-models* project, PP-OCRv5 (Apache-2.0). Check the licence terms before any commercial or public deployment.
+Licences: this project's code is MIT; Outfit and Barlow Condensed fonts are SIL OFL (in `frontend/fonts/`), the YOLO11 vehicle/plate weights are AGPL-3.0 (Ultralytics / MorseTechLab), the default plate detector is from the *open-image-models* project, PP-OCRv5 is Apache-2.0. Downloading AGPL weights on first run does not remove AGPL obligations when bundling, hosting or selling the system — read `docs/LICENSING.md` before any commercial or public deployment.
 
 ## 11. AI models — Light / Medium / Heavy selection
 
@@ -207,10 +209,21 @@ If no GPU is present, or a GPU provider fails to load, it falls back to CPU by i
 running either way, on Linux, Windows and macOS, and Settings shows which provider is in use.
 Full details: `docs/GPU.md`.
 
-* **NVIDIA GPU (Linux or Windows):** `pip uninstall onnxruntime` then `pip install onnxruntime-gpu`
-* **Windows GPU without CUDA:** `pip install onnxruntime-directml`
-* **Apple Silicon (macOS):** nothing extra — the standard `onnxruntime` package includes CoreML
-* **Force CPU:** set `UGV_DEVICE=cpu`
+CPU and GPU installs are separate — never install `onnxruntime` and a GPU build together:
+
+* **CPU (default):** `./setup.sh` then `./run-cpu.sh` (Windows: `run-cpu.bat`)
+* **NVIDIA GPU (Linux):** `./setup.sh --gpu` then `./run-gpu.sh` — the launcher checks and prints the provider first
+* **NVIDIA GPU (Windows):** `pip uninstall onnxruntime` then `pip install onnxruntime-gpu`, create an empty `.gpu` file, then `run-gpu.bat`
+* **Windows GPU without CUDA:** `pip install onnxruntime-directml` (same `.gpu` file), then `run-gpu.bat`
+* **AMD ROCm (Linux):** install the matching ONNX Runtime ROCm build, set `UGV_DEVICE=rocm`, then `./run-gpu.sh`
+* **Apple Silicon (macOS):** nothing extra — the standard `onnxruntime` package includes CoreML; use `./run.sh`
+* **Force CPU:** `./run-cpu.sh` / `run-cpu.bat`, or set `UGV_DEVICE=cpu`
+
+The active provider is read back from each live model session and shown in
+**Settings → AI engine** and `GET /api/ai/status`; if a GPU provider cannot
+load, the system runs on CPU and shows the reason — GPU is never claimed for a
+CPU session. CI verifies the CPU path on Linux and Windows; real GPU hardware
+still needs a manual check (see `docs/GPU.md`).
 
 Heavy models on CPU are slower (about a second per frame) — fine at a gate where vehicles stop, and frames can be
 buffered. On a GPU the Heavy combination runs comfortably in real time.

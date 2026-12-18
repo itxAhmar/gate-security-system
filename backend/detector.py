@@ -26,6 +26,7 @@ import numpy as np
 import ai_models
 import config
 import database
+import device
 import heavy_accuracy
 import ocr_engine
 import plate_locator
@@ -116,7 +117,9 @@ class Detector:
             m = getattr(self, "_" + cat)
             sess = getattr(m, "sess", None) or getattr(getattr(m, "_rec", None), "model", None)
             if m is not None:
-                out[cat] = sess.get_providers()[0] if hasattr(sess, "get_providers") else ai_models.providers()[0]
+                # Never claim a GPU from the request: only a live session (or the
+                # provider recorded when it was created) counts; otherwise CPU.
+                out[cat] = sess.get_providers()[0] if hasattr(sess, "get_providers") else device.MODELS.get(cat, {}).get("provider", device.CPU)
         return out
 
     def _load(self):

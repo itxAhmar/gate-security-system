@@ -40,6 +40,8 @@ import camera as camera_mod
 import config
 import database
 import detector as detector_mod
+import device
+import model_manager
 import heavy_accuracy
 import ocr_engine
 import plate_locator
@@ -65,7 +67,7 @@ FRONTEND_DIR = os.path.join(BASE_DIR, "frontend")
 COOKIE_NAME = "ugv_token"
 MAX_UPLOAD_MB = int(os.environ.get("UGV_MAX_UPLOAD_MB", "300"))
 VIDEO_EXTS = {".mp4", ".avi", ".mov", ".mkv", ".webm", ".m4v"}
-APP_VERSION = "3.6"
+APP_VERSION = "3.7"
 
 COLOR_OK = (129, 181, 67)       # BGR: registered vehicle - green
 COLOR_UNKNOWN = (77, 72, 229)   # red
@@ -1516,6 +1518,23 @@ def api_ai_models(user=Depends(require_admin)):
             "saved": detector_obj.selection(), "active": detector_obj.active,
             "errors": detector_obj.errors, "device": detector_obj.device(),
             "available_providers": detector_mod.ai_models.providers()}
+
+
+@app.get("/api/ai/status")
+def api_ai_status(user=Depends(require_admin)):
+    """Active ONNX execution provider per model, read back from the live sessions
+    (device.py), plus what was requested and what this install offers. A GPU is
+    only reported when a session really runs on a GPU provider."""
+    out = device.summary()
+    out["version"] = APP_VERSION
+    out["active"] = detector_obj.device()
+    out["errors"] = detector_obj.errors
+    return out
+
+
+@app.get("/api/models/status")
+def api_models_status(user=Depends(require_admin)):
+    return model_manager.status(deep=False)
 
 
 @app.post("/api/ai/{action}")

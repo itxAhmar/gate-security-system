@@ -1,9 +1,50 @@
 {
   "version": "2.0.0",
   "tasks": [
-    { "label": "Setup (one time)", "type": "shell", "command": "./setup.sh", "problemMatcher": [] },
-    { "label": "Run University Gate", "type": "shell", "command": "./run.sh", "problemMatcher": [], "isBackground": true },
-    { "label": "Test AI pipeline", "type": "shell", "command": ".venv/bin/python test_ocr.py", "problemMatcher": [] },
-    { "label": "Download models", "type": "shell", "command": ".venv/bin/python download_models.py", "problemMatcher": [] }
+    {
+      "label": "Setup CPU (one time)",
+      "type": "shell",
+      "command": "./setup.sh --cpu",
+      "problemMatcher": []
+    },
+    {
+      "label": "Setup GPU (one time)",
+      "type": "shell",
+      "command": "./setup.sh --gpu",
+      "problemMatcher": []
+    },
+    {
+      "label": "Run University Gate (auto)",
+      "type": "shell",
+      "command": "./run.sh",
+      "problemMatcher": [],
+      "isBackground": true
+    },
+    {
+      "label": "Run University Gate (CPU only)",
+      "type": "shell",
+      "command": "./run-cpu.sh",
+      "problemMatcher": [],
+      "isBackground": true
+    },
+    {
+      "label": "Run University Gate (GPU)",
+      "type": "shell",
+      "command": "./run-gpu.sh",
+      "problemMatcher": [],
+      "isBackground": true
+    },
+    {
+      "label": "Test AI pipeline",
+      "type": "shell",
+      "command": ".venv/bin/python test_ocr.py",
+      "problemMatcher": []
+    },
+    {
+      "label": "Download models",
+      "type": "shell",
+      "command": ".venv/bin/python download_models.py",
+      "problemMatcher": []
+    }
   ]
 }

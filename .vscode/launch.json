@@ -2,14 +2,29 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "University Gate (CPU)",
+      "name": "University Gate (CPU only)",
       "type": "debugpy",
       "request": "launch",
       "program": "${workspaceFolder}/backend/main.py",
       "cwd": "${workspaceFolder}/backend",
       "python": "${workspaceFolder}/.venv/bin/python",
       "console": "integratedTerminal",
-      "env": { "CUDA_VISIBLE_DEVICES": "" }
+      "env": {
+        "UGV_DEVICE": "cpu",
+        "CUDA_VISIBLE_DEVICES": ""
+      }
+    },
+    {
+      "name": "University Gate (auto: GPU if available, else CPU)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/backend/main.py",
+      "cwd": "${workspaceFolder}/backend",
+      "python": "${workspaceFolder}/.venv/bin/python",
+      "console": "integratedTerminal",
+      "env": {
+        "UGV_DEVICE": "auto"
+      }
     },
     {
       "name": "Run AI self-test",
@@ -19,7 +34,9 @@
       "cwd": "${workspaceFolder}",
       "python": "${workspaceFolder}/.venv/bin/python",
       "console": "integratedTerminal",
-      "env": { "CUDA_VISIBLE_DEVICES": "" }
+      "env": {
+        "UGV_DEVICE": "auto"
+      }
     }
   ]
 }

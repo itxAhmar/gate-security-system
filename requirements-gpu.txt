@@ -1,8 +1,20 @@
-# OPTIONAL: GPU acceleration. Use INSTEAD of `onnxruntime` from requirements.txt (never install both in one environment).
-# Pick the line for your hardware, then set UGV_DEVICE=auto (default) or the provider name in ugv.env. See docs/GPU.md.
+# OPTIONAL: GPU acceleration. Use INSTEAD of `onnxruntime` from requirements.txt
+# (never install both in one environment). CPU install: requirements.txt only.
+# Then start with run-gpu.sh / run-gpu.bat, or set UGV_DEVICE=auto (default) or a
+# provider name in ugv.env. Full guide: docs/GPU.md.
 #
-# NVIDIA (CUDA 12.x + cuDNN 9 installed, recent driver):
+# Pick ONE line for your hardware (the active line below is NVIDIA CUDA):
+#
+# NVIDIA (Linux/Windows, CUDA 12.x + cuDNN 9 installed, recent driver):
 onnxruntime-gpu>=1.19
 #
-# Windows with any DirectX 12 GPU (NVIDIA / AMD / Intel) - comment the line above and use:
+# Windows with any DirectX 12 GPU (NVIDIA / AMD / Intel) - comment the line
+# above and use:
 # onnxruntime-directml>=1.19
+#
+# AMD ROCm on Linux - comment the line above and use the ROCm build matching
+# your ROCm version from the ONNX Runtime install docs, then UGV_DEVICE=rocm.
+# (No single PyPI line is pinned here: ROCm builds are version-specific.)
+#
+# Apple Silicon (macOS): no GPU package needed - the standard `onnxruntime`
+# from requirements.txt includes CoreML. Do NOT install this file on macOS.

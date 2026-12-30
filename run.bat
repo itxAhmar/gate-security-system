@@ -11,6 +11,8 @@ if exist .gpu (
   pip install -r requirements.txt
   pip install --no-deps rapidocr
 )
+echo Downloading all AI models automatically (first run only, Light to Ultra)...
+python download_models.py
 python tools\check_provider.py
 echo.
 echo Starting University Gate Vehicle Security (device: %UGV_DEVICE%)...

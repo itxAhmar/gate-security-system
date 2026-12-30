@@ -30,7 +30,7 @@ records, users, reports and settings. It follows the *NPRS SRS v1.2* (see `docs/
 
 1. Install **Python 3.10 or newer** from [python.org](https://www.python.org/downloads/) and tick **“Add python.exe to PATH”** during installation.
 2. Unzip the project and open the folder.
-3. Double-click **`run.bat`** — the only Windows launcher. It auto-detects GPU/CPU (GPU provider when it really loads, otherwise CPU), and on the first run it installs the packages and downloads the models (internet needed once), then starts the server. Force CPU any time with `set UGV_DEVICE=cpu` before `run.bat`.
+3. Double-click **`run.bat`** — the only Windows launcher. It auto-detects GPU/CPU (GPU provider when it really loads, otherwise CPU), and on the first run it installs the packages and downloads **all models by itself** — Vehicle/Plate/OCR Light, Medium and Heavy, plus the Plate Ultra model and OCR config files (internet needed once; files already in `models/` are not downloaded again), then starts the server. Force CPU any time with `set UGV_DEVICE=cpu` before `run.bat`.
 4. Open **http://localhost:8000**. First sign-in: **admin / admin123** — you must choose your own password immediately.
 
 Manual install on Windows (PowerShell or Command Prompt, inside the project folder):
@@ -39,7 +39,7 @@ py -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 pip install --no-deps rapidocr
-python download_models.py --all
+python download_models.py   # downloads ALL models automatically (Light to Ultra)
 python backend\main.py
 ```
 If model downloading fails or times out on a PC (for example an SSL certificate error, or `WinError 10060` when the network/firewall blocks GitHub or ModelScope), do not keep retrying blindly: either fix the internet/firewall and run `python download_models.py` again, or use the manual fallback — download the model files (or a models pack) on another computer/phone and copy them into the `models/` folder inside the project, keeping the exact filenames:
@@ -202,13 +202,12 @@ not a default — on a GPU it runs comfortably.
 
 **Where to change:** sign in as administrator → **Settings → AI Engine**. Pick any combination, then
 **Test** (loads the models without changing anything), **Apply** (saves and switches now) or **Save**
-(takes effect after restart). A model downloads automatically the first time it is selected (internet needed once),
-or install everything up front:
+(takes effect after restart). All models download automatically on the first run (internet needed once), or install everything up front:
 
 ```bash
 pip install -r requirements.txt
 pip install --no-deps rapidocr
-python download_models.py --all
+python download_models.py   # downloads ALL models automatically (Light to Ultra)
 ```
 Sources: Ultralytics assets (vehicle), [MorseTechLab](https://huggingface.co/morsetechlab/yolov11-license-plate-detection) (YOLO11 plate, AGPL-3.0), open-image-models (YOLOv9-t), ankandrew FastPlateOCR releases.
 

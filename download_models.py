@@ -2,10 +2,14 @@
 """
 download_models.py - fetch every AI model once (needs internet), so the app can run fully offline later.
 
-    python download_models.py
+    python download_models.py          # downloads ALL models by itself
+    python download_models.py --light  # only the 3 Light models
 
-Vehicle (YOLO11n) and plate (YOLOv9-t) models are already in models/, this only re-downloads them if missing.
-The OCR model en_PP-OCRv5_mobile_rec is downloaded into models/ on first use.
+By default every selectable model downloads automatically into models/:
+Vehicle Light/Medium/Heavy, Plate Light/Medium/Heavy/Ultra and
+OCR Light/Medium/Heavy, plus the OCR config (.yaml) files. Files already
+present in models/ are used as-is and are not downloaded again. Models are
+not committed to the Git repository; they download on first run.
 """
 import os
 import sys
@@ -31,16 +35,28 @@ else:
     print("FAIL OCR model:", eng.error)
     print("     Check the internet connection, or place en_PP-OCRv5_rec_mobile.onnx")
     print("     manually in the models folder (see the note at the end).")
-if "--all" in sys.argv:          # the other six selectable models
-    import detector
-    for cat, tiers in ai_models.REGISTRY.items():
-        for tier in ("medium", "heavy"):
-            try:
-                detector.Detector.build(cat, tier)
-                print("OK  ", cat, tiers[tier][0])
-            except Exception as e:
-                ok = False
-                print("FAIL", cat, tiers[tier][0], "-", e)
+if "--light" not in sys.argv:    # default (and --all): every other selectable model
+    import urllib.request
+    for name in ("yolo11s.onnx", "yolo11m.onnx",
+                 "license-plate-finetune-v1s.onnx", "license-plate-finetune-v1m.onnx",
+                 "license-plate-finetune-v1x.onnx",          # Plate Ultra
+                 "cct_xs_v2_global.onnx", "cct_s_v2_global.onnx"):
+        try:
+            print("OK  ", ai_models.ensure_model_file(name))
+        except Exception as e:
+            ok = False
+            print("FAIL", name, "-", e)
+    for name in ("cct_xs_v2_global_plate_config.yaml", "cct_s_v2_global_plate_config.yaml"):
+        path = os.path.join(config.MODELS_DIR, name)
+        try:
+            if not (os.path.isfile(path) and os.path.getsize(path) > 100):
+                os.makedirs(config.MODELS_DIR, exist_ok=True)
+                urllib.request.urlretrieve(ai_models._DOWNLOADS[name], path + ".part")
+                os.replace(path + ".part", path)
+            print("OK  ", path)
+        except Exception as e:
+            ok = False
+            print("FAIL", name, "-", e)
 if ok:
     print("\nAll models ready - the app can now run offline.")
 else:
@@ -52,9 +68,13 @@ else:
     print("  " + config.MODELS_DIR)
     print("with these exact filenames (download them, or a models pack, on another")
     print("computer/phone and copy them in):")
-    print("  yolo11n.onnx")
-    print("  yolo-v9-t-384-license-plates-end2end.onnx")
-    print("  en_PP-OCRv5_rec_mobile.onnx")
+    for _f in ("yolo11n.onnx", "yolo11s.onnx", "yolo11m.onnx",
+               "yolo-v9-t-384-license-plates-end2end.onnx",
+               "license-plate-finetune-v1s.onnx", "license-plate-finetune-v1m.onnx",
+               "license-plate-finetune-v1x.onnx", "en_PP-OCRv5_rec_mobile.onnx",
+               "cct_xs_v2_global.onnx", "cct_xs_v2_global_plate_config.yaml",
+               "cct_s_v2_global.onnx", "cct_s_v2_global_plate_config.yaml"):
+        print("  " + _f)
     print("Then run this script again - files already in models/ are used as-is")
     print("and nothing is downloaded.")
 sys.exit(0 if ok else 1)

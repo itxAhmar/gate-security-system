@@ -1,7 +1,7 @@
 @echo off
 rem University Gate - auto launcher (Windows). Uses a GPU provider when one
-rem really loads, otherwise CPU. It does NOT hide GPUs. CPU-only: run-cpu.bat
-rem Explicit GPU check: run-gpu.bat. See docs\GPU.md.
+rem really loads, otherwise CPU. It does NOT hide GPUs. This is the only
+rem Windows launcher. Force CPU with: set UGV_DEVICE=cpu  (see docs\GPU.md)
 cd /d "%~dp0"
 if not defined UGV_DEVICE set UGV_DEVICE=auto
 if exist .gpu (

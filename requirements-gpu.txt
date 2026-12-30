@@ -1,6 +1,6 @@
 # OPTIONAL: GPU acceleration. Use INSTEAD of `onnxruntime` from requirements.txt
 # (never install both in one environment). CPU install: requirements.txt only.
-# Then start with run-gpu.sh / run-gpu.bat, or set UGV_DEVICE=auto (default) or a
+# Then start with run.sh / run.bat, or set UGV_DEVICE=auto (default) or a
 # provider name in ugv.env. Full guide: docs/GPU.md.
 #
 # Pick ONE line for your hardware (the active line below is NVIDIA CUDA):

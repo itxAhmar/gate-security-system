@@ -1,6 +1,6 @@
 # University Gate — Number Plate Recognition System (NPRS)
 
-**Version 3.7.2** · Built by **Muhammad Ahmar** — BS Artificial Intelligence student at the University of Layyah · [GitHub](https://github.com/itxAhmar) · [LinkedIn](https://www.linkedin.com/in/muhammad-ahmar-5270b3390) · Licensed under MIT (see `LICENSE`, `NOTICE`; model-weight licences, including AGPL-3.0 Ultralytics weights, are summarised in `docs/LICENSING.md`).
+**Version 3.7.3** · Built by **Muhammad Ahmar** — BS Artificial Intelligence student at the University of Layyah · [GitHub](https://github.com/itxAhmar) · [LinkedIn](https://www.linkedin.com/in/muhammad-ahmar-5270b3390) · Licensed under MIT (see `LICENSE`, `NOTICE`; model-weight licences, including AGPL-3.0 Ultralytics weights, are summarised in `docs/LICENSING.md`).
 
 [![CI](https://github.com/itxAhmar/gate-security-system/actions/workflows/ci.yml/badge.svg)](https://github.com/itxAhmar/gate-security-system/actions/workflows/ci.yml)
 
@@ -15,10 +15,12 @@ pictures. Guards see the result at once (matched / unknown / unreadable) and mak
 records, users, reports and settings. It follows the *NPRS SRS v1.2* (see `docs/SRS_TRACEABILITY.md`).
 
 * **GPU when available, CPU always** — ONNX Runtime uses CUDA (NVIDIA), DirectML (Windows), ROCm (AMD on Linux) or CoreML (Apple Silicon GPU / Neural Engine) automatically when present, and falls back to an ordinary CPU when there is no GPU. Runs on **Windows, macOS and Linux**. No PyTorch needed.
-* **Offline after the first run** — fonts, icons, sounds and effects are bundled; only the OCR model is downloaded once.
+* **Offline after the first run** — fonts, icons, sounds and effects are bundled; models download once on the first run (or place them in `models/` by hand).
+* **ENTRY / EXIT events** — a vehicle crossing the gate line is recorded with direction, pictures and stay time. A registered plate is **MATCHED** with no error alert; an unregistered plate is **UNKNOWN** and an unreadable plate is **UNCLEAR**, both raising an alert for the guard, who records **Allow / Refer / Refuse**. Repeated-entry or exit-without-entry raises an Entry/Exit Mismatch alert.
+* **Optional daily e-mail report** — set it up in Settings (mail server, port, username, app password, sender and recipients); without it, reports are still created every day and downloadable in Reports.
 * **Safe by design** — the system never opens a gate and never approves a vehicle by itself.
-* **White “liquid” interface** with water-like cursor effects and a different click sound for each kind of click
-  (can be turned down or off for slow computers, light or dark theme).
+* **White “liquid” interface** with click effects and a different click sound for each kind of click
+  (can be turned down or off for slow computers, light or dark theme). No mouse-following water trail.
 
 ---
 
@@ -28,7 +30,7 @@ records, users, reports and settings. It follows the *NPRS SRS v1.2* (see `docs/
 
 1. Install **Python 3.10 or newer** from [python.org](https://www.python.org/downloads/) and tick **“Add python.exe to PATH”** during installation.
 2. Unzip the project and open the folder.
-3. Double-click **`run-cpu.bat`** for CPU-only (or `run.bat` for auto, `run-gpu.bat` for GPU with a provider check) — on the first run it creates the environment, installs the packages and downloads the models (internet needed once), then starts the server.
+3. Double-click **`run.bat`** — the only Windows launcher. It auto-detects GPU/CPU (GPU provider when it really loads, otherwise CPU), and on the first run it installs the packages and downloads the models (internet needed once), then starts the server. Force CPU any time with `set UGV_DEVICE=cpu` before `run.bat`.
 4. Open **http://localhost:8000**. First sign-in: **admin / admin123** — you must choose your own password immediately.
 
 Manual install on Windows (PowerShell or Command Prompt, inside the project folder):
@@ -40,7 +42,15 @@ pip install --no-deps rapidocr
 python download_models.py --all
 python backend\main.py
 ```
-If model downloading is blocked on a PC (for example an SSL certificate error), download the model files on another computer and copy them into the `models/` folder by hand — the system uses the files that are already there and downloads nothing.
+If model downloading fails or times out on a PC (for example an SSL certificate error, or `WinError 10060` when the network/firewall blocks GitHub or ModelScope), do not keep retrying blindly: either fix the internet/firewall and run `python download_models.py` again, or use the manual fallback — download the model files (or a models pack) on another computer/phone and copy them into the `models/` folder inside the project, keeping the exact filenames:
+
+```
+models/yolo11n.onnx
+models/yolo-v9-t-384-license-plates-end2end.onnx
+models/en_PP-OCRv5_rec_mobile.onnx
+```
+
+Then run `python download_models.py` again — it will report the models ready and download nothing, because the system always uses model files that are already in `models/`. The same manual fallback works for the Medium/Heavy/Ultra files listed in section 11.
 
 ### 1.2 macOS (Apple)
 
@@ -48,7 +58,7 @@ If model downloading is blocked on a PC (for example an SSL certificate error), 
 2. Unzip the project, open **Terminal** in the folder, and run:
 ```bash
 bash setup.sh     # once, CPU install: creates .venv, installs the packages, downloads the models (internet needed once)
-bash run-cpu.sh   # CPU-only start (bash run.sh = auto, incl. CoreML on Apple Silicon)
+bash run.sh       # the only launcher: auto GPU/CPU (incl. CoreML on Apple Silicon); force CPU: UGV_DEVICE=cpu bash run.sh
 ```
 3. Open **http://localhost:8000**. First sign-in: **admin / admin123** — you must choose your own password immediately.
 
@@ -61,7 +71,7 @@ with CPU fallback if CoreML is unavailable. Intel Macs run on CPU. Details: `doc
 sudo apt install python3 python3-venv python3-pip        # only if missing
 unzip university-gate-software-cpu-pipeline.zip && cd ugv
 ./setup.sh        # once, CPU install: creates .venv, installs the packages, downloads the models (internet needed once)
-./run-cpu.sh      # CPU-only start (./run.sh = auto GPU-if-available, ./run-gpu.sh = GPU with provider check)
+./run.sh          # the only launcher: auto GPU-if-available, else CPU; force CPU: UGV_DEVICE=cpu ./run.sh
 ```
 Open **http://localhost:8000**. First sign-in: **admin / admin123** — you must choose your own password immediately.
 With VS Code you can also open the folder (`code .`) and press **F5** or use *Terminal → Run Task*.
@@ -145,7 +155,7 @@ Everything else (camera link, gate line, direction, duplicate window, retention,
 ## 8. Tests
 ```bash
 .venv/bin/pip install pytest httpx psutil
-.venv/bin/python -m pytest tests -q                       # 90 automatic checks of the API, rules and security
+.venv/bin/python -m pytest tests -q                       # 156 passed, 7 skipped (model-file tests) — API, rules, security, event/alert flow
 .venv/bin/python test_ocr.py [car_photo.jpg]              # AI self-test (vehicle → plate → OCR with timings)
 .venv/bin/python tests/run_pipeline_check.py samples/gate_test.mp4   # real models end to end
 ```
@@ -155,7 +165,8 @@ hostile text (no script injection), sounds, cursor effects, dark theme and phone
 ## 9. Troubleshooting
 | Problem | Fix |
 |---|---|
-| Log says `OCR model could NOT be loaded` | internet is needed once: run `.venv/bin/python download_models.py` |
+| Models fail to download / time out (`WinError 10060`, SSL error) | the network/firewall is blocking GitHub/ModelScope: fix the internet and run `python download_models.py` again, or copy the model files into `models/` by hand with the exact filenames in section 1.1 (manual models-pack fallback), then re-run `python download_models.py` |
+| Log says `OCR model could NOT be loaded` | internet is needed once: run `.venv/bin/python download_models.py`, or place `en_PP-OCRv5_rec_mobile.onnx` in `models/` by hand |
 | Everything is “Unreadable” | camera too far/dark; raise `VEHICLE_IMGSZ` to 640; lower `OCR_CONFIDENCE_THRESHOLD` to 0.45; test with `test_ocr.py photo.jpg` |
 | PC is slow | `PROCESS_EVERY_N_FRAMES=8`, `VEHICLE_IMGSZ=320`, `UGV_CPU_THREADS=2`, effects *Lite/Off* |
 | Days start at the wrong hour | Settings → Time zone (default Asia/Karachi) |
@@ -175,9 +186,9 @@ Licences: this project's code is MIT; Outfit and Barlow Condensed fonts are SIL 
 
 ## 11. AI models — Light / Medium / Heavy selection
 
-Every AI stage has selectable models — **Light** (fast, for ordinary PCs), **Medium** (balanced),
-**Heavy** (most accurate, best with a GPU), plus an **Ultra** plate tier for distant plates.
-Any combination works: 3 vehicle × 4 plate × 3 OCR = **36 combinations**.
+The **3-3-3 model selection**: every AI stage — vehicle, plate and OCR — has **Light** (fast, for ordinary PCs),
+**Medium** (balanced) and **Heavy** (most accurate, best with a GPU) models in **Settings → AI Engine**,
+plus an extra **Ultra** plate tier for distant plates. Any combination works.
 
 | Category | Light (default) | Medium | Heavy | Ultra |
 |---|---|---|---|---|
@@ -211,13 +222,13 @@ Full details: `docs/GPU.md`.
 
 CPU and GPU installs are separate — never install `onnxruntime` and a GPU build together:
 
-* **CPU (default):** Windows: `run-cpu.bat` (macOS/Linux: `./setup.sh` then `./run-cpu.sh`)
-* **NVIDIA GPU (Windows):** `pip uninstall onnxruntime` then `pip install onnxruntime-gpu`, create an empty `.gpu` file, then `run-gpu.bat`
-* **Windows GPU without CUDA:** `pip install onnxruntime-directml` (same `.gpu` file), then `run-gpu.bat`
+* **CPU (default):** Windows: `run.bat` (macOS/Linux: `./setup.sh` then `./run.sh`) — the single launcher auto-detects GPU/CPU
+* **NVIDIA GPU (Windows):** `pip uninstall onnxruntime` then `pip install onnxruntime-gpu`, create an empty `.gpu` file, then `run.bat`
+* **Windows GPU without CUDA:** `pip install onnxruntime-directml` (same `.gpu` file), then `run.bat`
 * **Apple Silicon (macOS):** nothing extra — the standard `onnxruntime` package includes CoreML; use `./run.sh`
-* **NVIDIA GPU (Linux):** `./setup.sh --gpu` then `./run-gpu.sh` — the launcher checks and prints the provider first
-* **AMD ROCm (Linux):** install the matching ONNX Runtime ROCm build, set `UGV_DEVICE=rocm`, then `./run-gpu.sh`
-* **Force CPU:** `run-cpu.bat` / `./run-cpu.sh`, or set `UGV_DEVICE=cpu`
+* **NVIDIA GPU (Linux):** `./setup.sh --gpu` then `./run.sh` — the launcher checks and prints the provider first
+* **AMD ROCm (Linux):** install the matching ONNX Runtime ROCm build, set `UGV_DEVICE=rocm`, then `./run.sh`
+* **Force CPU:** set `UGV_DEVICE=cpu` and start the same single launcher (`run.bat` / `./run.sh`)
 
 The active provider is read back from each live model session and shown in
 **Settings → AI engine** and `GET /api/ai/status`; if a GPU provider cannot
@@ -247,6 +258,15 @@ and wired it into the backend, strictly gated by the model selection in Settings
 
 Original modules and plan: `heavy-update/` (`code/plate_voting.py`, `code/plate_enhance.py`,
 `code/plate_format.py`, `docs/UPDATE_PLAN.md`). Covered by `tests/test_heavy_accuracy.py` (15 tests).
+
+## 12. Limitations (honest)
+
+* Plate reading is not perfect: small, distant, blurred, dirty, tilted or two-line plates can be misread or unreadable, especially with the Light OCR model. Those vehicles go to the guard for a decision; nothing is auto-approved.
+* On a slow CPU a fast vehicle can cross the line between AI checks and the ENTRY/EXIT event can be missed. Use Light models, a suitable gate-line position and slow gate traffic for the most reliable demo/live use.
+* Heavy and Ultra models are much slower on CPU and are best with a GPU. The system auto-detects GPU/CPU and honestly reports the active provider; it never claims GPU when running on CPU.
+* First-run model download needs internet once. If the network blocks the download, place the exact model files in `models/` by hand (section 1.1).
+* The daily e-mail report is optional and needs a real mailbox with an app password; it is not required for detection, events, alerts or reports.
+* This is a university project / demonstration system, not a certified security product. Keep it on a trusted network, change the first admin password immediately, and back up the `data/` folder.
 
 ## Contributors
 

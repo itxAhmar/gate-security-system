@@ -14,23 +14,9 @@
       "problemMatcher": []
     },
     {
-      "label": "Run University Gate (auto)",
+      "label": "Run University Gate (auto GPU/CPU)",
       "type": "shell",
       "command": "./run.sh",
-      "problemMatcher": [],
-      "isBackground": true
-    },
-    {
-      "label": "Run University Gate (CPU only)",
-      "type": "shell",
-      "command": "./run-cpu.sh",
-      "problemMatcher": [],
-      "isBackground": true
-    },
-    {
-      "label": "Run University Gate (GPU)",
-      "type": "shell",
-      "command": "./run-gpu.sh",
       "problemMatcher": [],
       "isBackground": true
     },

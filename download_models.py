@@ -29,7 +29,8 @@ if eng.load():
 else:
     ok = False
     print("FAIL OCR model:", eng.error)
-    print("     Check the internet connection and run this script again.")
+    print("     Check the internet connection, or place en_PP-OCRv5_rec_mobile.onnx")
+    print("     manually in the models folder (see the note at the end).")
 if "--all" in sys.argv:          # the other six selectable models
     import detector
     for cat, tiers in ai_models.REGISTRY.items():
@@ -40,5 +41,20 @@ if "--all" in sys.argv:          # the other six selectable models
             except Exception as e:
                 ok = False
                 print("FAIL", cat, tiers[tier][0], "-", e)
-print("\nAll models ready - the app can now run offline." if ok else "\nSome models are missing (see above).")
+if ok:
+    print("\nAll models ready - the app can now run offline.")
+else:
+    print("\nSome models are missing (see above).")
+    print("The download failed or timed out - this usually means the internet/firewall")
+    print("on this PC is blocking GitHub or ModelScope (for example WinError 10060")
+    print("or an SSL certificate error). Either fix the internet connection and run")
+    print("this script again, or place the model files manually in the models folder:")
+    print("  " + config.MODELS_DIR)
+    print("with these exact filenames (download them, or a models pack, on another")
+    print("computer/phone and copy them in):")
+    print("  yolo11n.onnx")
+    print("  yolo-v9-t-384-license-plates-end2end.onnx")
+    print("  en_PP-OCRv5_rec_mobile.onnx")
+    print("Then run this script again - files already in models/ are used as-is")
+    print("and nothing is downloaded.")
 sys.exit(0 if ok else 1)

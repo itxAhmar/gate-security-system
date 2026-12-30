@@ -1,7 +1,7 @@
 #!/bin/bash
 # University Gate - auto launcher (Linux/macOS). Uses a GPU provider when one really
-# loads, otherwise CPU. It does NOT hide GPUs. For CPU-only use ./run-cpu.sh,
-# for an explicit GPU check use ./run-gpu.sh. Run ./setup.sh once first.
+# loads, otherwise CPU. It does NOT hide GPUs. This is the only launcher;
+# force CPU with UGV_DEVICE=cpu ./run.sh. Run ./setup.sh once first.
 cd "$(dirname "$0")"
 export UGV_DEVICE="${UGV_DEVICE:-auto}"
 

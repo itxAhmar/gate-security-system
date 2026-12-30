@@ -14,29 +14,27 @@ Provider order in `auto` mode:
 **CUDA (NVIDIA) → DirectML (Windows) → ROCm (AMD on Linux) → CoreML (Apple
 Silicon) → CPU**.
 
-## Launchers (pick one, they are named for what they do)
+## Launcher (one file, auto-detects GPU/CPU)
 
-| Launcher | Windows | macOS / Linux | Behaviour |
-|---|---|---|---|
-| Auto | `run.bat` | `./run.sh` | GPU provider if it really loads, else CPU. Does **not** hide GPUs. |
-| CPU-only | `run-cpu.bat` | `./run-cpu.sh` | Deliberately forces CPU (`UGV_DEVICE=cpu`, hides NVIDIA devices). For CPU-only machines or debugging. |
-| GPU | `run-gpu.bat` | `./run-gpu.sh` | Checks and prints the available ONNX Runtime providers first; with no GPU provider installed it says so plainly and the app runs on CPU as a labelled fallback. |
+| Windows | macOS / Linux | Behaviour |
+|---|---|---|
+| `run.bat` | `./run.sh` | The only launcher. GPU provider if it really loads, else CPU. Does **not** hide GPUs, and the provider check is printed at start-up. Force CPU with `UGV_DEVICE=cpu` (Windows: `set UGV_DEVICE=cpu` then `run.bat`; macOS/Linux: `UGV_DEVICE=cpu ./run.sh`). |
 
 If a `.sh` file is not executable (for example after unzipping), run it with
-`bash run-gpu.sh` (same for the others).
+`bash run.sh`.
 
 ## CPU install (default, tested)
 
 Python 3.10 or newer.
 
-Windows: double-click `run-cpu.bat` (or `run.bat`), or manually
+Windows: double-click `run.bat`, or manually
 `pip install -r requirements.txt` then `pip install --no-deps rapidocr`.
 
 macOS / Linux:
 
 ```bash
 ./setup.sh            # macOS/Linux: .venv + requirements.txt (plain onnxruntime)
-./run-cpu.sh          # or ./run.sh
+./run.sh
 ```
 
 The CPU path is what CI verifies on Windows and Linux (`.github/workflows/ci.yml`,
@@ -51,27 +49,26 @@ Needs an NVIDIA GPU, a current driver, and **CUDA 12.x + cuDNN 9** installed.
 
 Windows: `pip uninstall -y onnxruntime`, `pip install onnxruntime-gpu`, create
 an empty file named `.gpu` in the project folder (so `run.bat` does not
-reinstall the CPU runtime over it), then `run-gpu.bat`.
+reinstall the CPU runtime over it), then `run.bat`.
 
 Linux:
 
 ```bash
 ./setup.sh --gpu      # Linux: swaps onnxruntime for onnxruntime-gpu (requirements-gpu.txt)
-./run-gpu.sh
+./run.sh
 ```
 
 ### Any Windows GPU (DirectML)
 `pip uninstall -y onnxruntime`, `pip install onnxruntime-directml`, create the
-`.gpu` file, set `UGV_DEVICE=directml`, start with `run-gpu.bat`.
+`.gpu` file, set `UGV_DEVICE=directml`, start with `run.bat`.
 
 ### Apple Silicon (macOS)
-Nothing extra: the standard `onnxruntime` package includes CoreML. Use
-`./run.sh` or `./run-gpu.sh`. Intel Macs run on CPU.
+Nothing extra: the standard `onnxruntime` package includes CoreML. Use `./run.sh`. Intel Macs run on CPU.
 
 ### AMD ROCm (Linux)
 Install the ONNX Runtime ROCm build matching your ROCm version (see the ONNX
 Runtime install docs; no single version is pinned in `requirements-gpu.txt`),
-set `UGV_DEVICE=rocm`, start with `./run-gpu.sh`.
+set `UGV_DEVICE=rocm`, start with `./run.sh`.
 
 ## Settings (`ugv.env`)
 ```
@@ -82,7 +79,7 @@ UGV_GPU_ID=0        # which GPU if there are several
 the model runs on the CPU and the reason is logged and shown in Settings.
 
 ## Check that it works
-1. Start with the GPU launcher and read its provider check output.
+1. Start with the launcher (`run.bat` / `./run.sh`) and read its provider check output.
 2. Open **Settings → AI engine**: "Running on:" names the provider each loaded
    model really uses, with the requested device, the providers this install
    offers, and any fallback reason.
@@ -107,6 +104,6 @@ the model runs on the CPU and the reason is logged and shown in Settings.
 ## If it says CPU although you have a GPU
 Read the fallback reason in Settings → AI engine. Typical causes:
 `onnxruntime-gpu` not installed (only `CPUExecutionProvider` found — you
-probably used the CPU install or `run-cpu`), CUDA/cuDNN version mismatch or
+probably used the CPU install), CUDA/cuDNN version mismatch or
 missing from `PATH`, old driver. Compatible CUDA/cuDNN versions:
 <https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html>.
